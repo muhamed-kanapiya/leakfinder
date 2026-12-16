@@ -1,0 +1,47 @@
+import unittest
+from unittest.mock import patch
+
+import leakfinder
+from page_fetcher import extract_url
+
+WEAK = {"url": "https://acme.example", "title": "Acme", "h1": "Welcome to Acme", "meta_description": "",
+        "above_fold_text": "We are a family business.", "ctas_above_fold": [], "ctas_total": ["Contact us"],
+        "has_form": True, "form_fields": 9, "social_proof": False, "has_price": False, "has_phone": False,
+        "mobile_viewport": True, "server_ms": 2400, "page_kb": 80}
+
+
+class LeakFinderTests(unittest.TestCase):
+    def test_extract_url(self):
+        self.assertEqual(extract_url("Audit https://a.com/x, please"), "https://a.com/x")
+        self.assertEqual(extract_url("check example.com"), "https://example.com")
+        self.assertIsNone(extract_url("hi there"))
+
+    def test_rules_rank_costliest_first(self):
+        r = leakfinder.rule_checks(WEAK)
+        self.assertEqual(r["leaks"][0]["problem"], "No clear call-to-action on the first screen")
+        self.assertLess(r["score"], 50)
+
+    def test_need_url(self):
+        self.assertEqual(leakfinder.run_audit("hello")["status"], "need_url")
+
+    def test_rules_fallback_without_key(self):
+        with patch.object(leakfinder, "fetch_snapshot", return_value=WEAK), \
+             patch.object(leakfinder, "resolve_llm_config", return_value={"api_key": "", "model_id": ""}):
+            out = leakfinder.run_audit("Audit https://acme.example")
+        self.assertEqual(out["model"], "rules-only")
+        self.assertIn("Score:", out["summary"])
+
+    def test_llm_json_used(self):
+        fake = {"text": '{"score": 22, "verdict": "Ads land on a page with no next step.", "leaks": ['
+                        '{"problem": "No CTA", "fix": "Add Get a quote"}, {"problem": "B", "fix": "b"}, '
+                        '{"problem": "C", "fix": "c"}]}', "model": "test-model", "latency_ms": 900}
+        with patch.object(leakfinder, "fetch_snapshot", return_value=WEAK), \
+             patch.object(leakfinder, "resolve_llm_config", return_value={"api_key": "k", "model_id": "m"}), \
+             patch.object(leakfinder, "complete_sync", return_value=fake):
+            out = leakfinder.run_audit("Audit https://acme.example")
+        self.assertEqual(out["model"], "test-model")
+        self.assertIn("22/100", out["summary"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
