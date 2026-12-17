@@ -227,6 +227,16 @@ section.block h2{font:800 clamp(32px,4.4vw,52px)/1.02 var(--display);letter-spac
 .chat .bot th{color:var(--muted);font-weight:500}
 .chat .bot .foot{font-size:12px;color:var(--muted);margin-top:6px}
 
+.changes{list-style:none;margin:0;padding:0}
+.changes > li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:28px;padding:26px 0;border-top:1px solid var(--rule)}
+.changes > li:last-child{border-bottom:1px solid var(--rule)}
+.changes .ver{font:800 34px/1 var(--display);letter-spacing:-.03em}
+.changes .date{display:block;font:500 14px/1.4 var(--body);color:var(--muted);margin-top:6px}
+.changes b{font:700 19px/1.3 var(--display);display:block;margin-bottom:6px}
+.changes ul{margin:0;padding-left:20px;color:var(--ink-2)}
+.changes ul li{padding:2px 0}
+.changes .why{margin:10px 0 0;font-size:15px;color:var(--muted)}
+@media (max-width:760px){.changes > li{grid-template-columns:1fr;gap:10px}}
 .faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px}
 .faq details{border-top:1px solid var(--rule)}
 .faq summary{list-style:none;cursor:pointer;font:700 19px/1.35 var(--display);padding:18px 32px 18px 0;position:relative}
@@ -293,6 +303,7 @@ footer a{color:var(--ink)}
     <nav class="nav" aria-label="Sections">
       <a href="#checks">What it checks</a>
       <a href="#how">How it works</a>
+      <a href="#changes">What's new</a>
       <a href="#faq">Questions</a>
       <a class="asi" href="https://asi1.ai/ai/agent1qwygf2y7ryk2hj40y7gl23sus0eatdcc0ukshu7uuwsg40kc758yw6psl40" target="_blank" rel="noopener"><span class="long">Chat in </span>ASI:One</a>
     </nav>
@@ -479,6 +490,39 @@ footer a{color:var(--ink)}
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="block" id="changes" aria-labelledby="changes-h">
+      <div class="block-head">
+        <h2 id="changes-h">What changed this week</h2>
+        <p>LeakFinder ships a new version after each round of tester feedback. Here is what changed and why.</p>
+      </div>
+      <ol class="changes">
+        <li><div><span class="ver">v3</span><span class="date">18 Dec 2026</span></div><div>
+          <b>Tracking audit and leaks that name the exact element</b>
+          <ul>
+            <li>Checks Google Analytics 4, Tag Manager, Google Ads, Meta Pixel, Yandex Metrica, TikTok and LinkedIn tags, plus Lead and Purchase events and Metrica goals.</li>
+            <li>Says when tags can't be confirmed from outside, instead of calling them missing.</li>
+            <li>Quotes the real button labels, form field names and headline in each fix.</li>
+            <li>Example report you can see without running a check.</li>
+          </ul>
+          <p class="why">Testers said a generic tip took a real leak's slot, the form warning didn't say which form, and they wanted to see a report before trying.</p>
+        </div></li>
+        <li><div><span class="ver">v2</span><span class="date">17 Dec 2026</span></div><div>
+          <b>Real comparison and this web page</b>
+          <ul>
+            <li>Always three findings per page.</li>
+            <li>Compare two pages side by side, with a winner and what to copy.</li>
+            <li>Tips fit the page type, so free tools aren't told to add a price.</li>
+            <li>This page: check any site without signing in anywhere.</li>
+          </ul>
+          <p class="why">A tester got two leaks instead of three, a comparison that didn't compare, and a price tip for a free tool.</p>
+        </div></li>
+        <li><div><span class="ver">v1</span><span class="date">17 Dec 2026</span></div><div>
+          <b>The agent goes live on ASI:One</b>
+          <ul><li>Opens a live page, scores it and lists the top leaks with fixes, in seconds.</li></ul>
+        </div></li>
+      </ol>
     </section>
 
     <section class="block" id="faq" aria-labelledby="faq-h">
