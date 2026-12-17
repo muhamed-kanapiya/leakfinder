@@ -11,6 +11,10 @@ How it works: live page fetch (real tool call) -> rule checks -> open model on N
 
 Built on the Merry Shipmas `shipmas-starter/fetch-agent` (Chat Protocol, 15s SLA guard, hashed user telemetry).
 
+## Web page
+
+`docs/index.html` is the public LeakFinder page (GitHub Pages). It calls the same audit engine through the agent's HTTP API (`POST /api/audit` in `web_api.py`). A first prototype of this page was built with Shelled AI; this version was redesigned by hand.
+
 ## Run
 ```bash
 cp .env.example .env   # set AGENT_SEED, NEBIUS_API_KEY, NEBIUS_MODEL_ID, MS_PROJECT_ID, MS_INGEST_KEY
