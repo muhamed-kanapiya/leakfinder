@@ -24,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from llm_client import complete_sync, resolve_llm_config
 from page_fetcher import extract_urls, fetch_snapshot
+from tracking import summary_line as tracking_line
 
 PAGE_TYPE_LABEL = {
     "free_tool": "free tool",
@@ -41,6 +42,27 @@ CTA_EXAMPLE = {
     "general": "'Get started'",
 }
 
+def _names(items: list, n: int = 4) -> str:
+    items = [f"'{i}'" for i in items if i][:n]
+    return ", ".join(items)
+
+
+def _form_fix(p: dict) -> str:
+    names = _names(p.get("form_field_names", []), 6)
+    listed = f" ({names})" if names else ""
+    return f"The form asks for {p['form_fields']} fields{listed}. Keep a name and one contact; ask the rest after they reply."
+
+
+def _buttons_fix(p: dict) -> str:
+    names = _names(p.get("button_labels", []), 4)
+    return (f"{p['distinct_ctas']} different calls to action compete, e.g. {names}. "
+            "Pick one primary action per screen and make the rest plain links.")
+
+
+def _tr(p: dict) -> dict:
+    return p.get("tracking") or {"tools": {}, "conversions": [], "has_analytics": True, "has_ad_tag": True, "gtm": False, "uncertain": True}
+
+
 # (check(page) -> bool, weight, problem, fix(page) -> str)
 RULES = [
     (lambda p: not p["ctas_above_fold"], 25, "No clear call-to-action on the first screen",
@@ -49,44 +71,63 @@ RULES = [
      lambda p: "Add one H1 that states the result the visitor gets."),
     (lambda p: bool(re.match(r"\s*(welcome|about|home)\b", p["h1"], re.I)), 15,
      "Headline talks about you, not the visitor's result",
-     lambda p: "Rewrite the H1 as an outcome: '[Result] in [time] without [pain]'."),
+     lambda p: f"Your H1 reads '{p['h1'][:60]}'. Rewrite it as an outcome: '[Result] in [time] without [pain]'."),
+    (lambda p: not _tr(p)["has_analytics"] and not _tr(p)["has_ad_tag"] and not _tr(p).get("uncertain"), 15,
+     "No analytics or ad tags in the page code",
+     lambda p: "Without them you can't see which ad clicks become leads. Add Google Analytics 4 or Yandex Metrica, plus the pixel of the ad platform you use."),
     (lambda p: not p["social_proof"], 15, "No visible social proof",
      lambda p: ("Show usage numbers or 2-3 user quotes near the first button."
                 if p["page_type"] == "free_tool"
                 else "Add 3 short reviews or client logos near the first button.")),
-    (lambda p: p["form_fields"] > 4, 10, "Lead form is too long",
-     lambda p: "Cut the form to name + phone or email; ask the rest later."),
+    (lambda p: p["form_fields"] > 4, 10, "Lead form is too long", _form_fix),
     (lambda p: p["server_ms"] > 1500, 10, "Page responds slowly",
-     lambda p: f"Server took {p['server_ms']} ms. Add caching or a CDN and compress images; aim for under 1s."),
+     lambda p: f"Server took {p['server_ms']} ms to answer. Add caching or a CDN; aim for under 1 s."),
     (lambda p: not p["mobile_viewport"], 10, "Not set up for mobile",
      lambda p: "Add a responsive viewport tag and test on a phone."),
+    (lambda p: _tr(p)["has_analytics"] and not _tr(p)["has_ad_tag"] and not _tr(p)["gtm"], 8,
+     "Analytics but no ad pixel",
+     lambda p: "Ad platforms can't learn who converts. Add the Google Ads tag or Meta Pixel for the platform you advertise on."),
+    (lambda p: _tr(p)["has_ad_tag"] and not _tr(p)["conversions"] and not _tr(p)["gtm"], 8,
+     "Pixel counts visits, not conversions",
+     lambda p: ("Found " + ", ".join(v["label"] for v in _tr(p)["tools"].values())
+                + " but no conversion event. Fire a Lead or Purchase event on the thank-you step so ads optimize for buyers.")),
     (lambda p: not p["has_price"] and p["page_type"] in ("saas", "ecommerce", "local_service"), 5,
      "No price or starting price",
      lambda p: "Show a 'from $X' price so ad clicks pre-qualify themselves."),
     (lambda p: not p["has_phone"] and p["page_type"] == "local_service", 8,
      "No phone number for a local service",
      lambda p: "Put a click-to-call number in the header; many ad clicks are on mobile."),
+    (lambda p: p.get("script_count", 0) > 25, 5, "Too many scripts load",
+     lambda p: f"{p['script_count']} script files load with the page. Defer chat widgets and unused trackers so the offer appears sooner."),
     (lambda p: not p["meta_description"], 5, "Missing meta description",
      lambda p: "Write a 150-character meta description with the main offer."),
-    # Lower-priority quick wins, so the reply always has 3 findings.
+    # lower-priority, always page-specific
     (lambda p: p["h1_len"] > 70, 3, "Headline is too long to scan",
-     lambda p: f"H1 is {p['h1_len']} characters; cut it to under 60 so it reads in one glance."),
-    (lambda p: p["distinct_ctas"] > 6, 3, "Too many competing buttons",
-     lambda p: f"{p['distinct_ctas']} different calls to action; keep one primary action per screen."),
-    (lambda p: p["page_kb"] > 800, 3, "Heavy page",
-     lambda p: f"HTML alone is {p['page_kb']} KB; trim scripts and lazy-load below-the-fold media."),
+     lambda p: f"Your H1 is {p['h1_len']} characters ('{p['h1'][:50]}...'). Cut it under 60 so it reads at a glance."),
+    (lambda p: p["distinct_ctas"] > 6, 3, "Too many competing buttons", _buttons_fix),
     (lambda p: len(p["meta_description"]) > 160, 2, "Meta description gets cut off",
-     lambda p: "Keep it under 155 characters so the offer shows fully in search and ad previews."),
+     lambda p: f"It is {len(p['meta_description'])} characters; keep it under 155 so the offer shows fully in search previews."),
     (lambda p: not p["has_video"] and p["page_type"] in ("saas", "free_tool"), 2,
      "No product demo on the page",
-     lambda p: "Add a 20-30s demo GIF or video near the first button to show the result."),
+     lambda p: "Add a 20-30 s demo GIF or video near the first button to show the result."),
+    (lambda p: _tr(p)["gtm"] and not _tr(p)["conversions"], 2, "Conversion tracking can't be confirmed",
+     lambda p: "Tags run through Google Tag Manager, so they're invisible from outside. In GTM Preview, check a Lead or Purchase event fires on submit."),
 ]
 
-QUICK_WINS = [
-    ("Test a sharper headline", "A/B test an outcome-first H1 against the current one; headline tests often move conversion most."),
-    ("Repeat the main button lower on the page", "Add the same primary CTA after the main benefits so scrollers can act."),
-    ("Match the page to the ad", "Use the exact words from your ad headline in the H1 so the click feels continuous."),
-]
+
+def _quick_wins(p: dict) -> list[tuple[str, str]]:
+    """Page-specific smaller improvements, used only to fill the list to 3."""
+    wins = []
+    if p.get("ctas_above_fold"):
+        wins.append(("Repeat your main button lower down",
+                     f"Show '{p['ctas_above_fold'][0]}' again after the benefits, so people who scroll can act."))
+    if p.get("h1"):
+        wins.append(("Test a second headline",
+                     f"A/B test '{p['h1'][:55]}' against one that uses the exact words of your best ad."))
+    if p.get("title") and p.get("h1") and p["title"].split("|")[0].strip().lower() != p["h1"].strip().lower():
+        wins.append(("Align page title and headline",
+                     f"The browser title says '{p['title'][:50]}', the headline says something else. Use one message."))
+    return wins
 
 SYSTEM_PROMPT = (
     "You are LeakFinder, a senior performance marketer auditing a landing page that receives paid ad traffic. "
@@ -94,7 +135,8 @@ SYSTEM_PROMPT = (
     "(never suggest adding a price to a free tool). Return ONLY JSON: "
     '{"score": 0-100, "verdict": "<=18 words", "leaks": [{"problem": "<=12 words", "fix": "<=22 words, concrete, '
     'quote or rewrite actual page text when possible"}]} with exactly 3 leaks, most costly first. '
-    "Be specific to this page. No generic advice."
+    "Name the exact element (quote button labels, form field names, the headline text). Include tracking gaps "
+    "(analytics, ad pixels, conversion events) when the snapshot shows them. Be specific to this page. No generic advice."
 )
 
 COMPARE_PROMPT = (
@@ -121,12 +163,14 @@ def _type_override(text: str) -> str | None:
 def rule_checks(page: dict) -> dict:
     page.setdefault("page_type", "general")
     for key, default in (("h1_len", len(page.get("h1", ""))), ("distinct_ctas", 0),
-                         ("has_video", False), ("has_phone", False), ("page_kb", 0)):
+                         ("has_video", False), ("has_phone", False), ("page_kb", 0),
+                         ("script_count", 0), ("form_field_names", []), ("button_labels", []),
+                         ("title", "")):
         page.setdefault(key, default)
     hits = sorted(((w, prob, fix(page)) for chk, w, prob, fix in RULES if chk(page)), key=lambda h: -h[0])
     score = max(5, 100 - sum(w for w, _, _ in hits))
     leaks = [{"problem": p, "fix": f} for _, p, f in hits]
-    for problem, fix in QUICK_WINS:
+    for problem, fix in _quick_wins(page):
         if len(leaks) >= 3:
             break
         leaks.append({"problem": problem, "fix": fix, "quick_win": True})
@@ -241,6 +285,8 @@ def _single_reply(page: dict, result: dict, started: float) -> dict:
     for i, leak in enumerate(result["leaks"], 1):
         tag = " (quick win)" if leak.get("quick_win") else ""
         lines.append(f"{i}. **{leak['problem']}**{tag}: {leak.get('fix', '')}")
+    if page.get("tracking"):
+        lines += ["", tracking_line(page["tracking"])]
     return {
         "title": "LeakFinder: where this page loses ad money",
         "summary": "\n".join(lines),
@@ -248,7 +294,7 @@ def _single_reply(page: dict, result: dict, started: float) -> dict:
         "model": result["model"],
         "latency_ms": int((time.perf_counter() - started) * 1000),
         "status": "completed_rules_fallback" if result.get("fallback") else "completed",
-        "audits": [{"url": page["url"], "page_type": page["page_type"], **result}],
+        "audits": [{"url": page["url"], "page_type": page["page_type"], "tracking": page.get("tracking"), **result}],
     }
 
 
@@ -285,13 +331,14 @@ def _compare_reply(pages: list[dict], use_llm: bool, started: float) -> dict:
 
     def row(label: str, page: dict, res: dict) -> str:
         top = res["leaks"][0]["problem"] if res["leaks"] else "none"
-        return f"| {label} | {res['score']}/100 | {PAGE_TYPE_LABEL[page['page_type']]} | {page['server_ms']} ms | {top} |"
+        tools = ", ".join(v["label"] for v in (page.get("tracking") or {}).get("tools", {}).values()) or "none found"
+        return f"| {label} | {res['score']}/100 | {PAGE_TYPE_LABEL[page['page_type']]} | {page['server_ms']} ms | {top} | {tools} |"
 
     lines = [
         f"**Winner: {'tie' if winner == 'tie' else 'Page ' + winner}**. {verdict}",
         "",
-        "| Page | Score | Type | Server | Biggest leak |",
-        "| --- | --- | --- | --- | --- |",
+        "| Page | Score | Type | Server | Biggest leak | Tracking |",
+        "| --- | --- | --- | --- | --- | --- |",
         row(f"A {a['url']}", a, a_res),
         row(f"B {b['url']}", b, b_res),
     ]
@@ -304,6 +351,6 @@ def _compare_reply(pages: list[dict], use_llm: bool, started: float) -> dict:
         "model": model,
         "latency_ms": int((time.perf_counter() - started) * 1000),
         "status": "completed",
-        "audits": [{"url": a["url"], "page_type": a["page_type"], **a_res},
-                   {"url": b["url"], "page_type": b["page_type"], **b_res}],
+        "audits": [{"url": a["url"], "page_type": a["page_type"], "tracking": a.get("tracking"), **a_res},
+                   {"url": b["url"], "page_type": b["page_type"], "tracking": b.get("tracking"), **b_res}],
     }

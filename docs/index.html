@@ -156,6 +156,15 @@ ol.leaks p{margin:0;color:var(--ink-2)}
 .fixlist ul{margin:0;padding-left:20px}
 .fixlist li{margin:4px 0}
 
+.tracking{margin:24px 0 0;padding:18px 20px;border:1.5px solid var(--rule);border-radius:var(--r-md)}
+.tracking h3{font:700 17px/1.3 var(--display);margin:0 0 10px}
+.tracking dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:15px}
+.tracking dt{color:var(--muted)}
+.tracking dd{margin:0;font-weight:500}
+.st{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:0}
+.st.ok{background:var(--money)}.st.no{background:var(--leak)}.st.unk{background:var(--warn)}
+.tracking .note{margin:12px 0 0;font-size:14px;color:var(--muted)}
+.example-note{display:inline-block;font:600 12px/1 var(--body);color:var(--muted);border:1px dashed var(--rule);border-radius:999px;padding:5px 9px;margin-left:8px;vertical-align:4px}
 .loading{background:var(--sheet);border:1.5px dashed var(--rule);border-radius:var(--r-lg);padding:30px 34px;margin:0 0 88px;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
 .loading .lens{width:64px;height:64px;animation:hunt 2.2s ease-in-out infinite}
 @keyframes hunt{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(8px,-4px) rotate(8deg)}50%{transform:translate(-6px,4px) rotate(-6deg)}75%{transform:translate(4px,6px) rotate(4deg)}}
@@ -316,7 +325,7 @@ footer a{color:var(--ink)}
               </div>
             </div></div>
           </div>
-          <p class="hint">No page handy? Try<button type="button" data-try="stripe.com">stripe.com</button> or<button type="button" data-try="example.com">example.com</button></p>
+          <p class="hint">No page handy? Try<button type="button" data-try="stripe.com">stripe.com</button>, <button type="button" data-try="example.com" style="margin-left:0">example.com</button>, or<button type="button" id="exampleBtn">see an example report</button></p>
           <p class="inline-error" id="inlineError" role="alert"></p>
         </form>
 
@@ -324,6 +333,7 @@ footer a{color:var(--ink)}
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Free, no sign-up</li>
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Checks the live page</li>
           <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fixes, not just a score</li>
+          <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Checks your pixels and analytics</li>
         </ul>
       </div>
 
@@ -378,7 +388,7 @@ footer a{color:var(--ink)}
     <section class="block" id="checks" aria-labelledby="checks-h">
       <div class="block-head">
         <h2 id="checks-h">What it looks for</h2>
-        <p>Eight places where paid clicks usually leak. Tips adapt to the kind of page you have, so a free tool never gets told to add a price.</p>
+        <p>Eight places where paid clicks usually leak, plus whether your analytics, ad pixels and conversion events are set up. Tips adapt to your kind of page.</p>
       </div>
       <div class="anatomy">
         <div class="anatomy-fig" aria-hidden="true">
@@ -524,6 +534,7 @@ footer a{color:var(--ink)}
   function setCompare(on){ toggle.checked = on; second.classList.toggle("on", on); url2.tabIndex = on ? 0 : -1; }
   toggle.addEventListener("change", function(){ setCompare(toggle.checked); if (toggle.checked) setTimeout(function(){ url2.focus(); }, 60); });
   document.querySelectorAll("[data-try]").forEach(function(b){ b.addEventListener("click", function(){ url1.value = b.getAttribute("data-try"); url1.removeAttribute("aria-invalid"); inlineError.textContent = ""; url1.focus(); }); });
+  $("exampleBtn").addEventListener("click", function(){ render(EXAMPLE, true); focusResult(); });
   $("backToForm").addEventListener("click", function(e){ e.preventDefault(); window.scrollTo({top:0, behavior: reduce ? "auto" : "smooth"}); setTimeout(function(){ url1.focus({preventScroll:true}); }, reduce ? 0 : 450); });
 
   var pins = document.querySelectorAll("#anatomySvg .pin-g"), items = document.querySelectorAll("#checksList li"), zones = document.querySelectorAll("#anatomySvg .zone");
@@ -606,7 +617,7 @@ footer a{color:var(--ink)}
       return '<li class="'+(l.quick_win?"qw":"")+'"><strong>'+esc(l.problem)+(l.quick_win?'<span class="tag">quick win</span>':'')+'</strong><p>'+esc(l.fix)+'</p></li>';
     }).join("") + '</ol>';
   }
-  function meta(d){ var m = !d.model || d.model === "rules-only" ? "rule checks" : d.model; var ms = Math.max(1, Math.round(Number(d.latency_ms)||0)); var t = ms < 1000 ? ms + " ms" : (ms/1000).toFixed(1) + " s"; return '<p class="meta">Checked live with '+esc(m)+' in '+t+'</p>'; }
+  function meta(d){ if (d.model === "example") return '<p class="meta">Example report for a made-up page. Run a check above to see yours.</p>'; var m = !d.model || d.model === "rules-only" ? "rule checks" : d.model; var ms = Math.max(1, Math.round(Number(d.latency_ms)||0)); var t = ms < 1000 ? ms + " ms" : (ms/1000).toFixed(1) + " s"; return '<p class="meta">Checked live with '+esc(m)+' in '+t+'</p>'; }
   function plain(d){
     var lines = [];
     (d.audits||[]).forEach(function(a){
@@ -627,7 +638,32 @@ footer a{color:var(--ink)}
     });
   }
 
-  function render(d){
+  function trackingHtml(t){
+    if (!t) return "";
+    var tools = t.tools || {}, names = Object.keys(tools).map(function(k){ return tools[k].label; });
+    function has(keys){ return keys.filter(function(k){ return tools[k]; }).map(function(k){ return tools[k].label; }); }
+    var an = has(["ga4","gtm","yandex"]), ad = has(["google_ads","meta_pixel","tiktok","linkedin"]);
+    var unsure = !!t.uncertain, gtm = !!tools.gtm;
+    function row(label, list, missingText){
+      var cls = list.length ? "ok" : (unsure || gtm ? "unk" : "no");
+      var txt = list.length ? list.join(", ") : (unsure ? "Not in the page code, may load later" : (gtm ? "Can't see inside Tag Manager" : missingText));
+      return "<dt>"+label+"</dt><dd><span class=\"st "+cls+"\"></span>"+esc(txt)+"</dd>";
+    }
+    var conv = (t.conversions||[]);
+    var convRow = "<dt>Conversion events</dt><dd><span class=\"st "+(conv.length?"ok":(gtm||unsure?"unk":"no"))+"\"></span>"+esc(conv.length ? conv.join(", ") : (gtm||unsure ? "Can't be confirmed from outside" : "None found"))+"</dd>";
+    var note = unsure ? (t.consent_manager ? "Tags may load after the cookie banner is accepted. Check with Google Tag Assistant or Meta Pixel Helper." : "Tags may load from the site's app scripts. Check with Google Tag Assistant or Meta Pixel Helper.")
+      : (gtm ? "Tags inside Google Tag Manager are invisible from outside. Use GTM Preview to check a Lead or Purchase event fires." : "");
+    return '<div class="tracking"><h3>Tracking on this page</h3><dl>'+row("Analytics", an, "None found")+row("Ad pixels", ad, "None found")+convRow+'</dl>'+(note?'<p class="note">'+note+'</p>':'')+'</div>';
+  }
+
+  var EXAMPLE = {status:"completed", model:"example", latency_ms:5400, audits:[{url:"https://acme-plumbing.example/emergency", page_type:"local_service", score:31,
+    verdict:"Ad visitors land on a company story with no way to call or book on the first screen.",
+    leaks:[{problem:"No clear call-to-action on the first screen", fix:"Put 'Get a free quote' next to the headline; right now the first button is 3 screens down."},
+           {problem:"Headline talks about you, not the visitor's result", fix:"Your H1 reads 'Welcome to Acme Plumbing'. Try 'A plumber at your door in 60 minutes, any day'."},
+           {problem:"Lead form is too long", fix:"The form asks for 9 fields ('Name', 'Email', 'Phone', 'Address', 'Zip'...). Keep a name and a phone; ask the rest on the call."}],
+    tracking:{tools:{gtm:{label:"Google Tag Manager"}, meta_pixel:{label:"Meta Pixel"}}, conversions:[], uncertain:false}}]};
+
+  function render(d, isExample){
     if (!d || d.status === "need_url") { out.innerHTML = ""; fail(url1, "Enter the address of the page your ads point to."); return; }
     if (d.status === "fetch_failed") {
       out.innerHTML = '<div class="error-box" role="alert"><strong>We couldn\'t load that page</strong><p>It didn\'t open within 6 seconds, or it blocks automated visits. If ad visitors wait that long too, that is your biggest leak. Check the address and run it again.</p><div class="actions"><button class="btn solid" type="button" id="retry">Run it again</button></div></div>';
@@ -637,9 +673,9 @@ footer a{color:var(--ink)}
     if (!audits.length) { showError("server"); return; }
     if (audits.length === 2) { renderCompare(d, audits); return; }
     var a = audits[0];
-    out.innerHTML = '<article class="report"><div class="report-head"><div><h2>Where this page loses ad money</h2><p class="url">'+esc(a.url)+'</p></div><button class="copy" type="button" id="copyBtn">Copy report</button></div>'+
+    out.innerHTML = '<article class="report"><div class="report-head"><div><h2>Where this page loses ad money'+(isExample?'<span class="example-note">Example</span>':'')+'</h2><p class="url">'+esc(a.url)+'</p></div><button class="copy" type="button" id="copyBtn">Copy report</button></div>'+
       '<div class="single"><div class="gauge">'+gauge(a.score)+'<span class="grade" style="color:'+tone(a.score)+'">'+grade(a.score)+'</span><span class="chip">'+(TYPE[a.page_type]||"Landing page")+'</span></div>'+
-      '<div>'+(a.verdict ? '<p class="verdict">'+esc(a.verdict)+'</p>' : '')+leaksHtml(a.leaks)+
+      '<div>'+(a.verdict ? '<p class="verdict">'+esc(a.verdict)+'</p>' : '')+leaksHtml(a.leaks)+trackingHtml(a.tracking)+
       '<div class="actions"><button class="btn solid" type="button" id="cmpBtn">Compare with a competitor</button><a class="btn" href="'+ASI+'" target="_blank" rel="noopener">Ask the agent in ASI:One</a></div>'+meta(d)+'</div></div></article>';
     $("cmpBtn").addEventListener("click", function(){
       setCompare(true); url1.value = a.url; url2.value = "";
@@ -656,7 +692,7 @@ footer a{color:var(--ink)}
     var fixes = (d.summary||"").split("\n").filter(function(l){ return /^- /.test(l); }).map(function(l){ return l.slice(2).replace(/\*\*/g,""); });
     function side(x,i){
       return '<div class="side '+(i===win?"win":"")+'"><p class="url">'+(i===0?"Your page":"Competitor")+(i===win?'<span class="win-badge">Converts better</span>':'')+'<br>'+esc(x.url)+'</p>'+
-        '<div class="gauge">'+gauge(x.score)+'<span class="chip">'+(TYPE[x.page_type]||"Landing page")+'</span></div>'+leaksHtml(x.leaks)+'</div>';
+        '<div class="gauge">'+gauge(x.score)+'<span class="chip">'+(TYPE[x.page_type]||"Landing page")+'</span></div>'+leaksHtml(x.leaks)+trackingHtml(x.tracking)+'</div>';
     }
     out.innerHTML = '<article class="report"><div class="report-head"><div><h2>'+esc(head)+'</h2><p class="url">Two pages competing for the same ad clicks, checked side by side</p></div><button class="copy" type="button" id="copyBtn">Copy report</button></div>'+
       '<div class="duo">'+side(a,0)+side(b,1)+'</div>'+

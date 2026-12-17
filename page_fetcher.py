@@ -12,6 +12,8 @@ from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
 
+from tracking import detect as detect_tracking
+
 URL_RE = re.compile(r"(https?://[^\s<>\"']+|(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:/[^\s<>\"']*)?)", re.I)
 CTA_WORDS = re.compile(
     r"\b(get|start|try|book|buy|order|sign ?up|join|request|claim|download|contact|call|"
@@ -65,7 +67,7 @@ def extract_urls(text: str, limit: int = 2) -> list[str]:
     return found
 
 
-def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 1_500_000) -> dict:
+def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 4_000_000) -> dict:
     started = time.perf_counter()
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -75,6 +77,9 @@ def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 1_500_000) -
     server_ms = int((time.perf_counter() - started) * 1000)
     html = raw.decode(charset, errors="replace")
     soup = BeautifulSoup(html, "html.parser")
+    tracking = detect_tracking(html)
+    script_count = len(soup.find_all("script", src=True))
+    image_count = len(soup.find_all("img"))
 
     for tag in soup(["script", "style", "noscript", "svg"]):
         tag.decompose()
@@ -99,10 +104,19 @@ def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 1_500_000) -
 
     forms = soup.find_all("form")
     max_fields = 0
+    field_names: list[str] = []
     for f in forms:
-        n = len([i for i in f.find_all(["input", "select", "textarea"])
-                 if (i.get("type") or "").lower() not in ("hidden", "submit", "button")])
-        max_fields = max(max_fields, n)
+        fields = [i for i in f.find_all(["input", "select", "textarea"])
+                  if (i.get("type") or "").lower() not in ("hidden", "submit", "button", "image", "reset")]
+        # Only lead/contact forms count (has an email, phone or name field); skips cart and search forms.
+        is_lead = any(
+            (i.get("type") or "").lower() in ("email", "tel")
+            or re.search(r"e-?mail|phone|tel|name|имя|почт|телефон|контакт|contact", " ".join(
+                str(i.get(a) or "") for a in ("name", "id", "placeholder", "aria-label")), re.I)
+            for i in fields)
+        if is_lead and len(fields) > max_fields:
+            max_fields = len(fields)
+            field_names = list(dict.fromkeys(_field_label(soup, i) for i in fields))
 
     low = body_text.lower()
     return {
@@ -125,4 +139,23 @@ def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 1_500_000) -
         "mobile_viewport": viewport,
         "server_ms": server_ms,
         "page_kb": len(raw) // 1024,
+        "script_count": script_count,
+        "image_count": image_count,
+        "form_field_names": [n for n in field_names if n][:8],
+        "button_labels": list(dict.fromkeys(buttons))[:8],
+        "tracking": tracking,
     }
+
+
+def _field_label(soup, el) -> str:
+    """Human name for a form field: <label for>, aria-label, placeholder or name."""
+    fid = el.get("id")
+    if fid:
+        lab = soup.find("label", attrs={"for": fid})
+        if lab and lab.get_text(strip=True):
+            return lab.get_text(" ", strip=True)[:30]
+    for attr in ("aria-label", "placeholder", "name"):
+        val = (el.get(attr) or "").strip()
+        if val:
+            return re.sub(r"[_\-\[\]]+", " ", val).strip()[:30]
+    return el.name
