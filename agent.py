@@ -315,6 +315,11 @@ def main() -> None:
         return
 
     agent = create_uagent()
+    from web_api import start_in_background
+
+    web_port = start_in_background()
+    if web_port:
+        print(f"LeakFinder web API listening on port {web_port} (POST /api/audit)")
     print(f"Starting Fetch.ai agent: {agent.name}")
     print(f"Agentverse address: {agent.address}")
     print(f"Agentverse profile: https://agentverse.ai/agents/details/{agent.address}/profile")

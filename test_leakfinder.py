@@ -42,6 +42,29 @@ class LeakFinderTests(unittest.TestCase):
         self.assertEqual(out["model"], "test-model")
         self.assertIn("22/100", out["summary"])
 
+    def test_always_three_findings(self):
+        good = dict(WEAK, h1="Close deals 2x faster", ctas_above_fold=["Start free trial"], social_proof=True,
+                    form_fields=2, server_ms=300, meta_description="x", has_price=True, page_type="saas", has_video=True)
+        self.assertEqual(len(leakfinder.rule_checks(good)["leaks"]), 3)
+
+    def test_free_tool_gets_no_price_tip(self):
+        page = dict(WEAK, page_type="free_tool")
+        problems = [l["problem"] for l in leakfinder.rule_checks(page)["leaks"]]
+        self.assertNotIn("No price or starting price", problems)
+
+    def test_type_override_from_text(self):
+        self.assertEqual(leakfinder._type_override("audit this, it's a free tool"), "free_tool")
+
+    def test_compare_two_urls(self):
+        strong = dict(WEAK, url="https://b.example", h1="Close deals 2x faster", ctas_above_fold=["Start free trial"],
+                      social_proof=True, form_fields=2, server_ms=300, meta_description="x", has_price=True)
+        pages = {"https://acme.example": dict(WEAK), "https://b.example": strong}
+        with patch.object(leakfinder, "fetch_snapshot", side_effect=lambda u, t=6.0: dict(pages[u])), \
+             patch.object(leakfinder, "resolve_llm_config", return_value={"api_key": "", "model_id": ""}):
+            out = leakfinder.run_audit("Compare https://acme.example vs https://b.example")
+        self.assertIn("Winner: Page B", out["summary"])
+        self.assertEqual(len(out["audits"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

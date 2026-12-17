@@ -23,6 +23,19 @@ PROOF_RE = re.compile(r"testimonial|review|rated|stars?\b|customers|clients|trus
 UA = "Mozilla/5.0 (compatible; LeakFinderBot/0.1; +https://app.merryshipmas.com)"
 
 
+def _guess_page_type(low: str, buttons: list[str], has_price: bool) -> str:
+    btn = " ".join(buttons).lower()
+    if re.search(r"add to cart|add to bag|shop now", low):
+        return "ecommerce"
+    if re.search(r"free tool|100% free|free forever|open[- ]source|no sign ?up|try it free|it's free|completely free", low) and not has_price:
+        return "free_tool"
+    if re.search(r"free trial|book a demo|request a demo|per month|/mo\b|per user", low) or "demo" in btn:
+        return "saas"
+    if re.search(r"call us|get a (free )?quote|book (an )?appointment|near you|our clinic|service area|book now", low):
+        return "local_service"
+    return "general"
+
+
 def extract_url(text: str) -> str | None:
     for m in URL_RE.finditer(text or ""):
         candidate = m.group(0).rstrip(".,);:!?")
@@ -34,6 +47,22 @@ def extract_url(text: str) -> str | None:
         if "." in host:
             return candidate
     return None
+
+
+def extract_urls(text: str, limit: int = 2) -> list[str]:
+    """All distinct page URLs in the message, in order (max `limit`)."""
+    found: list[str] = []
+    rest = text or ""
+    while len(found) < limit:
+        url = extract_url(rest)
+        if not url:
+            break
+        bare = url.split("://", 1)[1]
+        idx = rest.find(bare)
+        rest = rest[idx + len(bare):] if idx >= 0 else ""
+        if url not in found:
+            found.append(url)
+    return found
 
 
 def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 1_500_000) -> dict:
@@ -75,7 +104,12 @@ def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 1_500_000) -
                  if (i.get("type") or "").lower() not in ("hidden", "submit", "button")])
         max_fields = max(max_fields, n)
 
+    low = body_text.lower()
     return {
+        "page_type": _guess_page_type(low, buttons, bool(PRICE_RE.search(body_text))),
+        "h1_len": len(h1),
+        "distinct_ctas": len(set(b.lower() for b in buttons)),
+        "has_video": bool(soup.find(["video", "iframe"])),
         "url": final_url,
         "title": title[:120],
         "h1": h1[:160],
