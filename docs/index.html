@@ -257,6 +257,40 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer a{color:var(--ink)}
 
 
+
+/* scroll reveals (only when JS + motion allowed) */
+.anim .rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+.anim .rv.in{opacity:1;transform:none}
+.anim .stagger > *{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+.anim .stagger.in > *{opacity:1;transform:none}
+.anim .stagger.in > *:nth-child(2){transition-delay:.08s}.anim .stagger.in > *:nth-child(3){transition-delay:.16s}
+.anim .stagger.in > *:nth-child(4){transition-delay:.24s}.anim .stagger.in > *:nth-child(5){transition-delay:.32s}
+.anim .stagger.in > *:nth-child(6){transition-delay:.4s}.anim .stagger.in > *:nth-child(7){transition-delay:.48s}.anim .stagger.in > *:nth-child(8){transition-delay:.56s}
+.anim .anatomy-fig .pin-g{opacity:0;transition:opacity .3s ease}
+.anim .anatomy-fig.in .pin-g{opacity:1}
+.anim .anatomy-fig.in .pin-g circle{animation:pinpop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pinpop{from{transform:scale(0)}to{transform:scale(1)}}
+.anim .timeline::before{transform:scaleX(0);transform-origin:left;transition:transform 1.4s cubic-bezier(.3,.6,.2,1)}
+.anim .timeline.in::before{transform:scaleX(1)}
+.anim .timeline li::before{transform:scale(0);transition:transform .35s cubic-bezier(.2,1.6,.4,1)}
+.anim .timeline.in li::before{transform:scale(1)}
+.anim .timeline.in li:nth-child(2)::before{transition-delay:.5s}.anim .timeline.in li:nth-child(3)::before{transition-delay:1s}
+@media (max-width:760px){.anim .timeline::before{transform:scaleY(0);transform-origin:top}.anim .timeline.in::before{transform:scaleY(1)}}
+.anim .chat .me,.anim .chat .bot{opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .45s ease}
+.anim .chat.in .me{opacity:1;transform:none}
+.anim .chat.in .bot{opacity:1;transform:none;transition-delay:.7s}
+.typing{display:none}
+.anim .chat .typing{display:flex;gap:4px;padding:12px 14px;background:#fff;border-radius:14px 14px 14px 3px;width:fit-content;opacity:0;transition:opacity .2s}
+.anim .chat.in .typing{animation:typing 1.2s ease .3s both}
+@keyframes typing{0%{opacity:0;height:auto}15%{opacity:1}85%{opacity:1}100%{opacity:0;height:0;padding:0;margin:-6px 0}}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{50%{transform:translateY(-3px);opacity:.5}}
+.progress-bar{position:fixed;left:0;top:0;height:3px;width:100%;background:var(--money);transform-origin:left;transform:scaleX(0);z-index:20;pointer-events:none}
+.closing .ic{width:18px;height:18px;flex:none}
+.closing .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+@media (prefers-reduced-motion:reduce){.progress-bar{display:none}}
+
 /* services */
 .services{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:start}
 .svc{list-style:none;margin:0;padding:0}
@@ -323,6 +357,7 @@ footer a{color:var(--ink)}
 </style>
 </head>
 <body>
+<div class="progress-bar" id="progressBar" aria-hidden="true"></div>
 <a class="skip" href="#url1">Skip to the checker</a>
 
 <header class="top" id="top">
@@ -429,12 +464,12 @@ footer a{color:var(--ink)}
     <div id="result" aria-live="polite" tabindex="-1"></div>
 
     <section class="block" id="checks" aria-labelledby="checks-h">
-      <div class="block-head">
+      <div class="block-head rv">
         <h2 id="checks-h">What it looks for</h2>
         <p>Eight places where paid clicks usually leak, plus whether your analytics, ad pixels and conversion events are set up. Tips adapt to your kind of page.</p>
       </div>
       <div class="anatomy">
-        <div class="anatomy-fig" aria-hidden="true">
+        <div class="anatomy-fig io" aria-hidden="true">
           <svg viewBox="0 0 400 560" id="anatomySvg">
             <rect x="1" y="1" width="398" height="558" rx="14" fill="#fff" stroke="#C7D1DB" stroke-width="2"/>
             <path d="M1 15a14 14 0 0 1 14-14h370a14 14 0 0 1 14 14v20H1z" fill="#EDF1F4"/>
@@ -464,7 +499,7 @@ footer a{color:var(--ink)}
             <g class="pin-g" data-p="8"><circle cx="372" cy="488" r="13"/><text x="372" y="493" text-anchor="middle">8</text></g>
           </svg>
         </div>
-        <ol class="checks" id="checksList">
+        <ol class="checks stagger" id="checksList">
           <li data-p="1"><div><b>A button on the first screen</b><span>If people have to scroll before they can act, many of them won't. It suggests a button that fits your page type.</span></div></li>
           <li data-p="2"><div><b>A headline about the result</b><span>"Welcome to our company" tells a visitor nothing they paid a click for. It flags headlines that talk about you, are missing, or run too long.</span></div></li>
           <li data-p="3"><div><b>Proof that others trust you</b><span>Reviews, client logos or usage numbers near the first button.</span></div></li>
@@ -478,11 +513,11 @@ footer a{color:var(--ink)}
     </section>
 
     <section class="block" id="how" aria-labelledby="how-h">
-      <div class="block-head">
+      <div class="block-head rv">
         <h2 id="how-h">How a check runs</h2>
         <p>One real look at your live page, the way a visitor from an ad would see it. Most checks finish in under 10 seconds.</p>
       </div>
-      <ol class="timeline">
+      <ol class="timeline io">
         <li><span class="when">0 s</span><b>It opens your page</b><span class="d">The same address an ad click lands on, fetched live, with the server's response time recorded.</span></li>
         <li><span class="when">~1 s</span><b>It checks it like a marketer</b><span class="d">Headline, buttons, proof, forms, speed and mobile, judged by rules for your page type.</span></li>
         <li><span class="when">&lt;15 s</span><b>An open model writes the fixes</b><span class="d">A model on Nebius Token Factory ranks the leaks by likely cost and words each fix for your page.</span></li>
@@ -502,13 +537,14 @@ footer a{color:var(--ink)}
           </ul>
           <a class="btn solid" href="https://asi1.ai/ai/agent1qwygf2y7ryk2hj40y7gl23sus0eatdcc0ukshu7uuwsg40kc758yw6psl40" target="_blank" rel="noopener">Open LeakFinder in ASI:One</a>
         </div>
-        <div class="chat" role="img" aria-label="Example chat: asked to compare two stores, the agent names rivalstore.com the winner, 82 versus 41, and says what to copy">
+        <div class="chat io" role="img" aria-label="Example chat: asked to compare two stores, the agent names rivalstore.com the winner, 82 versus 41, and says what to copy">
           <div class="chat-bar">
             <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff"/><circle cx="28" cy="27" r="14" fill="none" stroke="#0F1B2D" stroke-width="5"/><path d="M38 37l12 12" stroke="#0F1B2D" stroke-width="6" stroke-linecap="round"/><path d="M28 17c0 0-8 9-8 14a8 8 0 0 0 16 0c0-5-8-14-8-14z" fill="#22B46B"/></svg>
             LeakFinder <small>on ASI:One</small>
           </div>
           <div class="chat-body">
             <div class="me">Compare mystore.com vs rivalstore.com</div>
+            <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
             <div class="bot">
               <b>Winner: rivalstore.com</b>, 82 vs 41.
               <table>
@@ -525,19 +561,19 @@ footer a{color:var(--ink)}
     </section>
 
     <section class="block" id="services" aria-labelledby="services-h">
-      <div class="block-head">
+      <div class="block-head rv">
         <h2 id="services-h">Want the leaks fixed for you?</h2>
         <p>LeakFinder shows where the money goes. I can go deeper and fix it: I run Google Ads and analytics for small businesses, in Kazakhstan and abroad.</p>
       </div>
       <div class="services">
-        <ul class="svc">
+        <ul class="svc stagger">
           <li><b>Full landing page audit</b><p>Every section reviewed by a person, not just a scan: headline and button rewrites, form, trust, speed and mobile, with a fix list in priority order.</p><ul class="gets"><li>A written report you can hand to your developer</li></ul></li>
           <li><b>Google Ads account audit</b><p>Where your budget leaks inside the account: wasted search terms, keyword and match types, bidding, ad copy, campaign structure.</p><ul class="gets"><li>A list of what to pause, cut and test first</li></ul></li>
           <li><b>Analytics and tracking audit</b><p>GA4, Google Tag Manager, Yandex Metrica and Meta Pixel checked from the inside, including what LeakFinder can't see from outside.</p><ul class="gets"><li>What's missing, what double-counts, what's broken</li></ul></li>
           <li><b>Conversion tracking setup</b><p>Leads and sales recorded where your ads can learn from them: GA4 events, Google Ads conversions, Meta Pixel events, Metrica goals.</p><ul class="gets"><li>Set up and tested end to end, with a short how-it-works note</li></ul></li>
           <li><b>SEO audit</b><p>Technical issues, indexing, page speed, on-page basics and the keywords your pages should target.</p><ul class="gets"><li>A prioritized plan for organic traffic</li></ul></li>
         </ul>
-        <aside class="contact-card" aria-labelledby="contact-h">
+        <aside class="contact-card rv" aria-labelledby="contact-h">
           <div class="who"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff"/><circle cx="28" cy="27" r="14" fill="none" stroke="#0F1B2D" stroke-width="5"/><path d="M38 37l12 12" stroke="#0F1B2D" stroke-width="6" stroke-linecap="round"/><path d="M28 17c0 0-8 9-8 14a8 8 0 0 0 16 0c0-5-8-14-8-14z" fill="#22B46B"/></svg><span>Muhamed-Kanapiya<br>Google Ads, analytics and landing pages</span></div>
           <h3 id="contact-h">Tell me about your page</h3>
           <p>Send the link and what you advertise. I'll reply with what I'd fix first and what a full audit or setup would cost.</p>
@@ -549,11 +585,11 @@ footer a{color:var(--ink)}
     </section>
 
     <section class="block" id="changes" aria-labelledby="changes-h">
-      <div class="block-head">
+      <div class="block-head rv">
         <h2 id="changes-h">What changed this week</h2>
         <p>LeakFinder ships a new version after each round of tester feedback. Here is what changed and why.</p>
       </div>
-      <ol class="changes">
+      <ol class="changes stagger">
         <li><div><span class="ver">v3</span><span class="date">18 Dec 2026</span></div><div>
           <b>Tracking audit and leaks that name the exact element</b>
           <ul>
@@ -582,8 +618,8 @@ footer a{color:var(--ink)}
     </section>
 
     <section class="block" id="faq" aria-labelledby="faq-h">
-      <div class="block-head"><h2 id="faq-h">Questions</h2></div>
-      <div class="faq">
+      <div class="block-head rv"><h2 id="faq-h">Questions</h2></div>
+      <div class="faq stagger">
         <details><summary>Is it free?</summary><p>Yes. No account and no card. Checks are limited to 20 per network every 10 minutes to keep it fast for everyone.</p></details>
         <details><summary>Which pages can it check?</summary><p>Any public web page. Pages behind a login, or that block automated visits, can't be loaded, and the report says so.</p></details>
         <details><summary>Do you keep the pages I check?</summary><p>No. The page is loaded once to build the report and isn't stored, and the addresses you check aren't logged.</p></details>
@@ -593,12 +629,12 @@ footer a{color:var(--ink)}
       </div>
     </section>
 
-    <div class="closing">
+    <div class="closing rv">
       <div>
         <h2>Check the page before you buy more clicks.</h2>
         <p>Ten seconds now can save a week of ad spend sent to a page that doesn't convert.</p>
       </div>
-      <div style="display:flex;flex-direction:column;gap:10px"><a class="btn" href="#url1" id="backToForm">Check my page</a><a class="btn" style="background:transparent;color:#fff;border-color:#4A5D78" href="https://t.me/muhamed_kanapiya" target="_blank" rel="noopener">Ask me on Telegram</a></div>
+      <div style="display:flex;flex-direction:column;gap:10px"><a class="btn" href="#url1" id="backToForm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5" stroke-linecap="round"/></svg>Check my page</a><a class="btn" style="background:transparent;color:#fff;border-color:#4A5D78" href="https://t.me/muhamed_kanapiya" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>Ask me on Telegram</a></div>
     </div>
   </div>
 </main>
@@ -623,6 +659,22 @@ footer a{color:var(--ink)}
   var form = $("auditForm"), url1 = $("url1"), url2 = $("url2"), toggle = $("compareToggle"), second = $("secondWrap");
   var btn = $("goBtn"), btnLabel = btn.querySelector(".label"), inlineError = $("inlineError"), out = $("result");
   var lastPayload = null, stepTimer = null, busy = false;
+
+
+  /* light scroll effects: one IntersectionObserver, no scroll handlers except a rAF-throttled progress bar */
+  if (!reduce && "IntersectionObserver" in window) {
+    document.documentElement.classList.add("anim");
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, {rootMargin:"0px 0px -12% 0px", threshold:0.12});
+    document.querySelectorAll(".rv, .stagger, .io").forEach(function(el){ io.observe(el); });
+    document.querySelectorAll(".anatomy-fig .pin-g circle").forEach(function(c,i){ c.style.animationDelay = (i*0.09) + "s"; });
+    var bar = $("progressBar"), ticking = false;
+    window.addEventListener("scroll", function(){
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(function(){ var h = document.documentElement.scrollHeight - innerHeight; bar.style.transform = "scaleX(" + (h > 0 ? scrollY/h : 0) + ")"; ticking = false; });
+    }, {passive:true});
+  }
 
   var top = $("top");
   window.addEventListener("scroll", function(){ top.classList.toggle("scrolled", window.scrollY > 8); }, {passive:true});
