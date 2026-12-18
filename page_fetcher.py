@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 import time
 import urllib.request
+
+from guard import SAFE_OPENER, BlockedURL, is_public_url
 from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
@@ -69,8 +71,10 @@ def extract_urls(text: str, limit: int = 2) -> list[str]:
 
 def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 4_000_000) -> dict:
     started = time.perf_counter()
+    if not is_public_url(url):
+        raise BlockedURL("only public http(s) pages can be checked")
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with SAFE_OPENER.open(req, timeout=timeout) as resp:
         raw = resp.read(max_bytes)
         final_url = resp.geturl()
         charset = resp.headers.get_content_charset() or "utf-8"

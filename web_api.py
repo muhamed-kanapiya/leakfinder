@@ -16,22 +16,31 @@ import time
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from guard import llm_used_today
 from leakfinder import run_audit
+from llm_client import resolve_llm_config
 
 MAX_BODY = 4096
 _RATE: dict[str, deque] = {}
-RATE_LIMIT = 20  # requests per IP per 10 minutes
+RATE_LIMIT = 20   # requests per IP per 10 minutes
+DAILY_LIMIT = 80  # requests per IP per 24 hours
+_rate_lock = threading.Lock()
 
 
 def _allowed(ip: str) -> bool:
     now = time.time()
-    q = _RATE.setdefault(ip, deque())
-    while q and now - q[0] > 600:
-        q.popleft()
-    if len(q) >= RATE_LIMIT:
-        return False
-    q.append(now)
-    return True
+    with _rate_lock:
+        q = _RATE.setdefault(ip, deque())
+        while q and now - q[0] > 86400:
+            q.popleft()
+        recent = sum(1 for t in q if now - t <= 600)
+        if recent >= RATE_LIMIT or len(q) >= DAILY_LIMIT:
+            return False
+        q.append(now)
+        if len(_RATE) > 5000:  # drop idle IPs so memory stays small
+            for k in [k for k, v in _RATE.items() if not v or now - v[-1] > 86400]:
+                _RATE.pop(k, None)
+        return True
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -53,7 +62,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802
         if self.path.startswith("/health"):
-            self._send(200, {"ok": True, "service": "leakfinder"})
+            cfg = resolve_llm_config()
+            self._send(200, {"ok": True, "service": "leakfinder",
+                             "llm": {"configured": bool(cfg["api_key"] and cfg["model_id"]),
+                                     "model": cfg["model_id"] or None,
+                                     "calls_today": llm_used_today()}})
         else:
             self._send(404, {"error": "not found"})
 
@@ -72,6 +85,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             data = json.loads(self.rfile.read(length))
             text = str(data.get("text", ""))[:500]
+            if data.get("website"):  # honeypot: real visitors never fill this hidden field
+                self._send(200, {"status": "need_url", "title": "LeakFinder", "summary": "", "audits": []})
+                return
         except Exception:
             self._send(400, {"error": "Invalid JSON"})
             return

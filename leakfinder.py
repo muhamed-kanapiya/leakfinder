@@ -23,6 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from llm_client import complete_sync, resolve_llm_config
+from guard import cache_get, cache_put, llm_budget_ok
 from page_fetcher import extract_urls, fetch_snapshot
 from tracking import summary_line as tracking_line
 
@@ -199,7 +200,7 @@ def _page_for_llm(page: dict) -> dict:
 def _audit_one(page: dict, use_llm: bool) -> dict:
     rules = rule_checks(page)
     result = {"score": rules["score"], "verdict": "", "leaks": rules["leaks"][:3], "model": "rules-only"}
-    if use_llm:
+    if use_llm and llm_budget_ok():
         try:
             llm = complete_sync(json.dumps({"page": _page_for_llm(page), "rule_findings": rules["leaks"][:5]},
                                            ensure_ascii=False), system_prompt=SYSTEM_PROMPT)
@@ -214,12 +215,22 @@ def _audit_one(page: dict, use_llm: bool) -> dict:
                         leaks.append(extra)
                 result = {"score": int(data.get("score", rules["score"])), "verdict": str(data.get("verdict", "")),
                           "leaks": leaks[:3], "model": llm["model"]}
-        except Exception:
+        except Exception as exc:
             result["fallback"] = True
+            print(f"LLM fallback: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
     return result
 
 
 def _fail(url: str, exc: Exception, started: float) -> dict:
+    if type(exc).__name__ == "BlockedURL":
+        return {
+            "title": "LeakFinder: this address can't be checked",
+            "summary": "I only check public web pages (http or https on a normal domain). "
+                       "Private, local and internal addresses are blocked.",
+            "actions": ["Send the public URL your ads point to."],
+            "model": "n/a", "latency_ms": int((time.perf_counter() - started) * 1000),
+            "status": "blocked", "audits": [],
+        }
     return {
         "title": "LeakFinder: the page did not load",
         "summary": f"I could not load {url} within 6 seconds ({type(exc).__name__}).\n"
@@ -263,6 +274,17 @@ def run_audit(user_text: str) -> dict:
         }
 
     override = _type_override(re.sub(r"https?://\S+", " ", user_text))
+    key = "|".join(u.lower().rstrip("/") for u in urls) + "|" + (override or "")
+    cached = cache_get(key)
+    if cached:
+        return {**cached, "cached": True, "latency_ms": int((time.perf_counter() - started) * 1000)}
+    result = _run_uncached(urls, override, started)
+    if result.get("status") == "completed":
+        cache_put(key, result)
+    return result
+
+
+def _run_uncached(urls: list[str], override: str | None, started: float) -> dict:
     pages = _fetch_all(urls)
     for url, page in zip(urls, pages):
         if isinstance(page, Exception):
@@ -314,7 +336,7 @@ def _compare_reply(pages: list[dict], use_llm: bool, started: float) -> dict:
                     f"{min(a_res['score'], b_res['score'])}).")
     model = "rules-only"
 
-    if use_llm:
+    if use_llm and llm_budget_ok():
         try:
             llm = complete_sync(json.dumps({
                 "A": {"page": _page_for_llm(a), "findings": a_res["leaks"]},
@@ -326,8 +348,8 @@ def _compare_reply(pages: list[dict], use_llm: bool, started: float) -> dict:
                 winner = data.get("winner", winner) if data.get("winner") in ("A", "B", "tie") else winner
                 copy = [str(c) for c in data.get("copy_from_winner", [])][:2] or copy
                 model = llm["model"]
-        except Exception:
-            pass
+        except Exception as exc:
+            print(f"LLM fallback (compare): {type(exc).__name__}: {str(exc)[:160]}", flush=True)
 
     def row(label: str, page: dict, res: dict) -> str:
         top = res["leaks"][0]["problem"] if res["leaks"] else "none"

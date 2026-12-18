@@ -399,6 +399,7 @@ footer a{color:var(--ink)}
           <div class="row">
             <div class="input">
               <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8.5 11.5l3-3M7 9.5l-1.6 1.6a2.8 2.8 0 0 0 4 4L11 13.5M13 10.5l1.6-1.6a2.8 2.8 0 0 0-4-4L9 6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <input type="text" name="website" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
               <input id="url1" name="url1" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="yoursite.com/offer" aria-describedby="inlineError">
             </div>
             <button class="go" id="goBtn" type="submit" aria-busy="false"><span class="spin" aria-hidden="true"></span><span class="label">Find the leaks</span></button>
@@ -742,6 +743,7 @@ footer a{color:var(--ink)}
   }
 
   function run(payload){
+    var hp = $("hp"); if (hp && hp.value) payload.website = hp.value;
     lastPayload = payload; setBusy(true); showLoading(/^Compare/.test(payload.text)); focusResult();
     var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 30000);
     fetch(API, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload), signal:ctrl.signal})
@@ -786,7 +788,7 @@ footer a{color:var(--ink)}
       return '<li class="'+(l.quick_win?"qw":"")+'"><strong>'+esc(l.problem)+(l.quick_win?'<span class="tag">quick win</span>':'')+'</strong><p>'+esc(l.fix)+'</p></li>';
     }).join("") + '</ol>';
   }
-  function meta(d){ if (d.model === "example") return '<p class="meta">Example report for a made-up page. Run a check above to see yours.</p>'; var m = !d.model || d.model === "rules-only" ? "rule checks" : d.model; var ms = Math.max(1, Math.round(Number(d.latency_ms)||0)); var t = ms < 1000 ? ms + " ms" : (ms/1000).toFixed(1) + " s"; return '<p class="meta">Checked live with '+esc(m)+' in '+t+'</p>'; }
+  function meta(d){ if (d.model === "example") return '<p class="meta">Example report for a made-up page. Run a check above to see yours.</p>'; var m = !d.model || d.model === "rules-only" ? "rule checks" : (/deepseek/i.test(d.model) ? "DeepSeek on Nebius" : d.model); var ms = Math.max(1, Math.round(Number(d.latency_ms)||0)); var t = ms < 1000 ? ms + " ms" : (ms/1000).toFixed(1) + " s"; return '<p class="meta">Checked live with '+esc(m)+' in '+t+'</p>'; }
   function plain(d){
     var lines = [];
     (d.audits||[]).forEach(function(a){
@@ -836,6 +838,9 @@ footer a{color:var(--ink)}
 
   function render(d, isExample){
     if (!d || d.status === "need_url") { out.innerHTML = ""; fail(url1, "Enter the address of the page your ads point to."); return; }
+    if (d.status === "blocked") {
+      out.innerHTML = '<div class="error-box" role="alert"><strong>That address can\'t be checked</strong><p>LeakFinder only opens public web pages. Enter the public URL your ads point to.</p></div>'; return;
+    }
     if (d.status === "fetch_failed") {
       out.innerHTML = '<div class="error-box" role="alert"><strong>We couldn\'t load that page</strong><p>It didn\'t open within 6 seconds, or it blocks automated visits. If ad visitors wait that long too, that is your biggest leak. Check the address and run it again.</p><div class="actions"><button class="btn solid" type="button" id="retry">Run it again</button></div></div>';
       retryWire(); return;

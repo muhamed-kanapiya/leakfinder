@@ -124,10 +124,10 @@ def complete_sync(
         "messages": messages,
     }
     if cfg["provider"] == "openai" and _is_reasoning_model(cfg["model_id"]):
-        body["max_completion_tokens"] = 320
+        body["max_completion_tokens"] = int(_float_env("LLM_MAX_TOKENS", 900.0))
     else:
         body["temperature"] = 0.2
-        body["max_tokens"] = 320
+        body["max_tokens"] = int(_float_env("LLM_MAX_TOKENS", 900.0))
 
     payload = json.dumps(body).encode("utf-8")
     req = urllib.request.Request(
