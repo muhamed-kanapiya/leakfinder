@@ -293,12 +293,16 @@ footer a{color:var(--ink)}
 
 
 /* v5 */
+.sample-wrap{min-height:420px}
+.sample-wrap .report{margin:0}
+.sample-cta{margin:22px 0 0;text-align:center}
+.sample-wrap .copy,.sample-wrap .actions{display:none}
 .adfield{margin-top:12px}
 .adfield .field{display:flex;justify-content:space-between;gap:8px}
 .adfield .field small{font-weight:400;color:var(--muted)}
 .adfield input{width:100%;font:500 16px/1.2 var(--body);padding:13px 14px;border:1.5px solid var(--rule);border-radius:var(--r-md);background:#fff;color:var(--ink)}
 .adfield input:focus{outline:3px solid var(--money-soft);border-color:var(--money)}
-.checks-extra{margin:28px 0 0;padding:20px 22px;border:1.5px dashed var(--rule);border-radius:var(--r-md);background:rgba(255,255,255,.6)}
+.checks-extra{margin:40px 0 0;position:relative;z-index:1;padding:20px 22px;border:1.5px dashed var(--rule);border-radius:var(--r-md);background:rgba(255,255,255,.6)}
 .checks-extra h3{font:700 18px/1.3 var(--display);margin:0 0 10px}
 .checks-extra ul{margin:0;padding-left:20px;color:var(--ink-2)}
 .checks-extra li{margin:6px 0}
@@ -416,7 +420,7 @@ footer a{color:var(--ink)}
     </a>
     <nav class="nav" aria-label="Sections">
       <a href="#checks">What it checks</a>
-      <a href="#how">How it works</a>
+      <a href="#sample">Sample report</a><a href="#how">How it works</a>
       <a href="#services">Services</a>
       <a href="#changes">What's new</a>
       <a href="#faq">Questions</a>
@@ -560,16 +564,22 @@ footer a{color:var(--ink)}
           <li data-p="7"><div><b>Price and phone, when they matter</b><span>A starting price for stores and software, a click-to-call number for local businesses.</span></div></li>
           <li data-p="8"><div><b>Your page against a rival's</b><span>Turn on compare to see which page converts better and what the weaker one should copy.</span></div></li>
         </ol>
-        <div class="checks-extra rv">
-          <h3>Plus the ad-click checks most audits skip</h3>
-          <ul>
-            <li><b>Lost click IDs:</b> opens your page the way an ad click does, with a gclid and UTM tags, and tells you if a redirect throws them away.</li>
-            <li><b>Ad-to-page match:</b> paste your ad headline or keyword and see which of its words your first screen is missing.</li>
-            <li><b>Pixels:</b> Google Ads, Meta, TikTok, LinkedIn, Microsoft Ads, VK, X, Pinterest, Snap and Reddit, plus Consent Mode v2 and enhanced conversions.</li>
-            <li><b>Where leads go:</b> HubSpot, amoCRM, Bitrix24, Pipedrive, Salesforce, Zoho and form or chat tools, and whether calls and WhatsApp clicks are counted.</li>
-          </ul>
-        </div>
       </div>
+      <div class="checks-extra rv">
+        <h3>Plus the ad-click checks most audits skip</h3>
+        <ul>
+          <li><b>Lost click IDs:</b> opens your page the way an ad click does, with a gclid and UTM tags, and tells you if a redirect throws them away.</li>
+          <li><b>Ad-to-page match:</b> paste your ad headline or keyword and see which of its words your first screen is missing.</li>
+          <li><b>Pixels:</b> Google Ads, Meta, TikTok, LinkedIn, Microsoft Ads, VK, X, Pinterest, Snap and Reddit, plus Consent Mode v2 and enhanced conversions.</li>
+          <li><b>Where leads go:</b> HubSpot, amoCRM, Bitrix24, Pipedrive, Salesforce, Zoho and form or chat tools, and whether calls and WhatsApp clicks are counted.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="block" id="sample" aria-labelledby="sample-h">
+      <div class="block-head rv"><h2 id="sample-h">What a report looks like</h2><p>A sample for a made-up plumbing page that runs Google Ads. Yours comes back in about 5 seconds, with the same parts.</p></div>
+      <div class="sample-wrap" id="sampleReport" aria-live="off"></div>
+      <p class="sample-cta"><a class="btn solid" href="#url1">Check my own page</a></p>
     </section>
 
     <section class="block" id="how" aria-labelledby="how-h">
@@ -785,6 +795,18 @@ footer a{color:var(--ink)}
     else if (h.indexOf("mailto:") === 0) goal("contact_email");
     else if (h.indexOf("asi1.ai") > -1) goal("open_asi");
   });
+
+  /* inline sample report, rendered when it scrolls into view */
+  (function(){
+    var box = $("sampleReport"); if (!box) return;
+    function draw(){
+      var keep = out; out = box; render(EXAMPLE, true); out = keep;
+      box.querySelectorAll("[id]").forEach(function(el){ el.removeAttribute("id"); });
+    }
+    if (!("IntersectionObserver" in window)) { draw(); return; }
+    var seen = new IntersectionObserver(function(es){ if (es[0].isIntersecting) { seen.disconnect(); draw(); } }, {rootMargin:"0px 0px -20% 0px"});
+    seen.observe(box);
+  })();
   var top = $("top");
   window.addEventListener("scroll", function(){ top.classList.toggle("scrolled", window.scrollY > 8); }, {passive:true});
 
@@ -960,7 +982,8 @@ footer a{color:var(--ink)}
     leaks:[{problem:"No clear call-to-action on the first screen", fix:"Put 'Get a free quote' next to the headline; right now the first button is 3 screens down."},
            {problem:"Headline talks about you, not the visitor's result", fix:"Your H1 reads 'Welcome to Acme Plumbing'. Try 'A plumber at your door in 60 minutes, any day'."},
            {problem:"Lead form is too long", fix:"The form asks for 9 fields ('Name', 'Email', 'Phone', 'Address', 'Zip'...). Keep a name and a phone; ask the rest on the call."}],
-    tracking:{tools:{gtm:{label:"Google Tag Manager"}, meta_pixel:{label:"Meta Pixel"}}, conversions:[], uncertain:false}}]};
+    tracking:{tools:{gtm:{label:"Google Tag Manager"}, google_ads:{label:"Google Ads tag"}, meta_pixel:{label:"Meta Pixel"}}, conversions:[], uncertain:false, crm:["Bitrix24"], chat:["JivoChat"]},
+    checks:{redirected_to:"https://acme-plumbing.example/", click_ids_kept:false, contact_links:{phone:2, whatsapp:1}, ad_match:{ad:"Emergency plumber in Austin, 60 min", ratio:0.33, missing:["emergency","austin","min"]}}}]};
 
   function render(d, isExample){
     if (!d || d.status === "need_url") { out.innerHTML = ""; fail(url1, "Enter the address of the page your ads point to."); return; }
