@@ -179,13 +179,25 @@ def rule_checks(page: dict) -> dict:
 
 
 def _parse_json(text: str) -> dict | None:
-    m = re.search(r"\{.*\}", text or "", re.S)
-    if not m:
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)
+    m = re.search(r"\{.*\}", text, re.S)
+    if m:
+        try:
+            return json.loads(m.group(0))
+        except json.JSONDecodeError:
+            pass
+    # salvage a cut-off or slightly broken reply: take every complete problem/fix pair
+    pairs = re.findall(r'"problem"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"fix"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
+    if not pairs:
         return None
-    try:
-        return json.loads(m.group(0))
-    except json.JSONDecodeError:
-        return None
+    out = {"leaks": [{"problem": json.loads(f'"{p}"'), "fix": json.loads(f'"{f}"')} for p, f in pairs]}
+    sc = re.search(r'"score"\s*:\s*(\d+)', text)
+    vd = re.search(r'"verdict"\s*:\s*"((?:[^"\\]|\\.)*)"', text)
+    if sc:
+        out["score"] = int(sc.group(1))
+    if vd:
+        out["verdict"] = json.loads(f'"{vd.group(1)}"')
+    return out
 
 
 def _llm_ready() -> bool:
@@ -206,7 +218,7 @@ def _audit_one(page: dict, use_llm: bool) -> dict:
                                            ensure_ascii=False), system_prompt=SYSTEM_PROMPT)
             data = _parse_json(llm["text"]) or {}
             leaks = [l for l in data.get("leaks", []) if isinstance(l, dict) and l.get("problem")]
-            note_llm(None if leaks else f"no leaks parsed; reply starts: {llm['text'][:120]!r}")
+            note_llm(None if leaks else f"no leaks parsed; {len(llm['text'])} chars, ends: {llm['text'][-120:]!r}")
             if leaks:
                 # top up from rules if the model returned fewer than 3
                 for extra in rules["leaks"]:
