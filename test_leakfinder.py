@@ -11,6 +11,10 @@ WEAK = {"url": "https://acme.example", "title": "Acme", "h1": "Welcome to Acme",
 
 
 class LeakFinderTests(unittest.TestCase):
+    def setUp(self):
+        import guard
+        guard._CACHE.clear()
+
     def test_extract_url(self):
         self.assertEqual(extract_url("Audit https://a.com/x, please"), "https://a.com/x")
         self.assertEqual(extract_url("check example.com"), "https://example.com")
@@ -68,3 +72,13 @@ class LeakFinderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class GuardTests(unittest.TestCase):
+    def test_blocks_private_addresses(self):
+        from guard import is_public_url
+        for u in ["http://localhost", "http://127.0.0.1", "http://169.254.169.254/", "http://10.1.2.3", "ftp://a.com"]:
+            self.assertFalse(is_public_url(u), u)
+
+    def test_blocked_url_reply(self):
+        self.assertEqual(leakfinder.run_audit("audit http://127.0.0.1/")["status"], "blocked")
