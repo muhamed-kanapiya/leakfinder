@@ -616,6 +616,17 @@ footer a{color:var(--ink)}
         <p>LeakFinder ships a new version after each round of tester feedback. Here is what changed and why.</p>
       </div>
       <ol class="changes stagger">
+        <li><div><span class="ver">v4</span><span class="date">19 Dec 2026</span></div><div>
+          <b>Fixes written by an open AI model, and protection from abuse</b>
+          <ul>
+            <li>DeepSeek V4.1 Flash on Nebius Token Factory writes the verdict and the three fixes from the page snapshot and rule findings, in about 4 seconds.</li>
+            <li>If the model is slow or busy, the rule checks still answer, so a check never fails because of AI.</li>
+            <li>Only public pages can be checked. Local and internal addresses are blocked, including through redirects.</li>
+            <li>Same page checked twice within 30 minutes? You get the saved report instantly.</li>
+            <li>Ask for a paid audit by Telegram, WhatsApp or email, with prices.</li>
+          </ul>
+          <p class="why">Testers wanted fixes that read like a marketer wrote them. And a public tool that opens any link needs limits before more people find it.</p>
+        </div></li>
         <li><div><span class="ver">v3</span><span class="date">18 Dec 2026</span></div><div>
           <b>Tracking audit and leaks that name the exact element</b>
           <ul>
