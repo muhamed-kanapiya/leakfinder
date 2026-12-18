@@ -23,7 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from llm_client import complete_sync, resolve_llm_config
-from guard import cache_get, cache_put, llm_budget_ok
+from guard import cache_get, cache_put, llm_budget_ok, note_llm
 from page_fetcher import extract_urls, fetch_snapshot
 from tracking import summary_line as tracking_line
 
@@ -206,6 +206,7 @@ def _audit_one(page: dict, use_llm: bool) -> dict:
                                            ensure_ascii=False), system_prompt=SYSTEM_PROMPT)
             data = _parse_json(llm["text"]) or {}
             leaks = [l for l in data.get("leaks", []) if isinstance(l, dict) and l.get("problem")]
+            note_llm(None if leaks else f"no leaks parsed; reply starts: {llm['text'][:120]!r}")
             if leaks:
                 # top up from rules if the model returned fewer than 3
                 for extra in rules["leaks"]:
@@ -218,6 +219,7 @@ def _audit_one(page: dict, use_llm: bool) -> dict:
         except Exception as exc:
             result["fallback"] = True
             print(f"LLM fallback: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
+            note_llm(f"{type(exc).__name__}: {str(exc)[:160]}")
     return result
 
 

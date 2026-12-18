@@ -16,7 +16,7 @@ import time
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from guard import llm_used_today
+from guard import LAST_LLM, llm_used_today
 from leakfinder import run_audit
 from llm_client import resolve_llm_config
 
@@ -66,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"ok": True, "service": "leakfinder",
                              "llm": {"configured": bool(cfg["api_key"] and cfg["model_id"]),
                                      "model": cfg["model_id"] or None,
-                                     "calls_today": llm_used_today()}})
+                                     "calls_today": llm_used_today(), "last": LAST_LLM}})
         else:
             self._send(404, {"error": "not found"})
 

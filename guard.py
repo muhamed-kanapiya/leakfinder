@@ -107,3 +107,14 @@ def cache_put(key: str, value: dict) -> None:
         _CACHE.move_to_end(key)
         while len(_CACHE) > CACHE_MAX:
             _CACHE.popitem(last=False)
+
+
+LAST_LLM = {"error": None, "at": None, "ok_at": None}
+
+
+def note_llm(error: str | None) -> None:
+    now = time.strftime("%H:%M:%S", time.gmtime())
+    if error:
+        LAST_LLM.update(error=error[:200], at=now)
+    else:
+        LAST_LLM.update(ok_at=now)
