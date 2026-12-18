@@ -82,3 +82,44 @@ class GuardTests(unittest.TestCase):
 
     def test_blocked_url_reply(self):
         self.assertEqual(leakfinder.run_audit("audit http://127.0.0.1/")["status"], "blocked")
+
+
+class V5Tests(unittest.TestCase):
+    def _page(self, **kw):
+        p = {"ctas_above_fold": ["Get a quote"], "h1": "Same-day plumber in Austin", "title": "Plumber Austin",
+             "above_fold_text": "Same-day plumber in Austin. Get a quote.", "social_proof": True, "form_fields": 0,
+             "server_ms": 300, "mobile_viewport": True, "has_price": True, "meta_description": "x" * 100,
+             "page_type": "general", "tracking": {"tools": {"ga4": {"label": "Google Analytics 4", "ids": []}},
+             "conversions": [], "has_analytics": True, "has_ad_tag": False, "gtm": False, "uncertain": False}}
+        p.update(kw)
+        return p
+
+    def test_ad_mismatch_flagged(self):
+        out = leakfinder.rule_checks(self._page(ad="Emergency electrician Dallas"))
+        self.assertIn("Headline doesn't match your ad", [l["problem"] for l in out["leaks"]])
+
+    def test_ad_match_ok(self):
+        out = leakfinder.rule_checks(self._page(ad="plumber Austin same-day"))
+        self.assertNotIn("Headline doesn't match your ad", [l["problem"] for l in out["leaks"]])
+
+    def test_redirect_dropping_gclid(self):
+        out = leakfinder.rule_checks(self._page(redirected_to="https://site.com/home", click_ids_kept=False))
+        self.assertEqual(out["leaks"][0]["problem"], "Redirect drops the gclid and UTM tags")
+
+    def test_contact_clicks_untracked(self):
+        out = leakfinder.rule_checks(self._page(contact_links={"phone": 1, "whatsapp": 2}))
+        self.assertIn("Calls and messenger clicks aren't counted", [l["problem"] for l in out["leaks"]])
+
+    def test_crm_and_pixels_detected(self):
+        from tracking import detect
+        t = detect('<script src="//js.hs-scripts.com/1.js"></script><script src="https://bat.bing.com/bat.js"></script>'
+                   '<script>gtag("consent","default",{ad_user_data:"denied"})</script><div class="b24-form"></div>')
+        self.assertIn("HubSpot", t["crm"])
+        self.assertIn("Bitrix24", t["crm"])
+        self.assertIn("microsoft_ads", t["tools"])
+        self.assertEqual(t["consent_mode"], "v2")
+
+    def test_ad_parsed_from_text(self):
+        with patch.object(leakfinder, "_run_uncached", return_value={"status": "x"}) as run:
+            leakfinder.run_audit('Audit https://a.com ad: "Cheap plumber Austin"')
+            self.assertEqual(run.call_args[0][3], "Cheap plumber Austin")

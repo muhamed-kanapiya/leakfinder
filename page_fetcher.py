@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import time
+import urllib.parse
 import urllib.request
 
 from guard import SAFE_OPENER, BlockedURL, is_public_url
@@ -73,12 +74,17 @@ def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 4_000_000) -
     started = time.perf_counter()
     if not is_public_url(url):
         raise BlockedURL("only public http(s) pages can be checked")
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html"})
+    # Open the page the way an ad click does: with a gclid and UTM tags, then see if they survive redirects.
+    probe = url + ("&" if "?" in url else "?") + f"gclid={PROBE}&utm_source=leakfinder&utm_medium=cpc"
+    req = urllib.request.Request(probe, headers={"User-Agent": UA, "Accept": "text/html"})
     with SAFE_OPENER.open(req, timeout=timeout) as resp:
         raw = resp.read(max_bytes)
         final_url = resp.geturl()
         charset = resp.headers.get_content_charset() or "utf-8"
     server_ms = int((time.perf_counter() - started) * 1000)
+    final_clean = _strip_probe(final_url)
+    redirected = _norm(final_clean) != _norm(url)
+    params_kept = PROBE in final_url
     html = raw.decode(charset, errors="replace")
     soup = BeautifulSoup(html, "html.parser")
     tracking = detect_tracking(html)
@@ -128,7 +134,10 @@ def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 4_000_000) -
         "h1_len": len(h1),
         "distinct_ctas": len(set(b.lower() for b in buttons)),
         "has_video": bool(soup.find(["video", "iframe"])),
-        "url": final_url,
+        "url": final_clean,
+        "redirected_to": final_clean if redirected else None,
+        "click_ids_kept": params_kept,
+        "contact_links": _contact_links(html),
         "title": title[:120],
         "h1": h1[:160],
         "meta_description": meta_description[:200],
@@ -149,6 +158,32 @@ def fetch_snapshot(url: str, timeout: float = 6.0, max_bytes: int = 4_000_000) -
         "button_labels": list(dict.fromkeys(buttons))[:8],
         "tracking": tracking,
     }
+
+
+PROBE = "lftest7"
+
+
+def _strip_probe(u: str) -> str:
+    parts = urllib.parse.urlsplit(u)
+    q = [(k, v) for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+         if not (k == "gclid" and v == PROBE) and not (k in ("utm_source", "utm_medium") and v in ("leakfinder", "cpc"))]
+    return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode(q)))
+
+
+def _norm(u: str) -> str:
+    p = urllib.parse.urlsplit(u)
+    host = (p.hostname or "").lower().removeprefix("www.")
+    return host + (p.path.rstrip("/") or "")
+
+
+def _contact_links(html: str) -> dict:
+    out = {
+        "phone": len(re.findall(r"href=[\"']tel:", html, re.I)),
+        "whatsapp": len(re.findall(r"href=[\"'][^\"']*(wa\.me/|api\.whatsapp\.com|whatsapp://)", html, re.I)),
+        "telegram": len(re.findall(r"href=[\"'][^\"']*(t\.me/|telegram\.me/|tg://)", html, re.I)),
+        "email": len(re.findall(r"href=[\"']mailto:", html, re.I)),
+    }
+    return {k: v for k, v in out.items() if v}
 
 
 def _field_label(soup, el) -> str:

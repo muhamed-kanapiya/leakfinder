@@ -291,6 +291,31 @@ footer a{color:var(--ink)}
 .closing .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px}
 @media (prefers-reduced-motion:reduce){.progress-bar{display:none}}
 
+
+/* v5 */
+.adfield{margin-top:12px}
+.adfield .field{display:flex;justify-content:space-between;gap:8px}
+.adfield .field small{font-weight:400;color:var(--muted)}
+.adfield input{width:100%;font:500 16px/1.2 var(--body);padding:13px 14px;border:1.5px solid var(--rule);border-radius:var(--r-md);background:#fff;color:var(--ink)}
+.adfield input:focus{outline:3px solid var(--money-soft);border-color:var(--money)}
+.checks-extra{margin:28px 0 0;padding:20px 22px;border:1.5px dashed var(--rule);border-radius:var(--r-md);background:rgba(255,255,255,.6)}
+.checks-extra h3{font:700 18px/1.3 var(--display);margin:0 0 10px}
+.checks-extra ul{margin:0;padding-left:20px;color:var(--ink-2)}
+.checks-extra li{margin:6px 0}
+.adclick{margin:16px 0 0;padding:16px 20px;border-radius:var(--r-md);background:#F6F8FA;border:1px solid var(--rule-soft)}
+.adclick h3{font:700 17px/1.3 var(--display);margin:0 0 10px}
+.adclick dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;font-size:15px}
+.adclick dt{color:var(--muted)}
+.adclick dd{margin:0}
+.anim-on ol.leaks li{opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .45s ease}
+.anim-on ol.leaks li.in{opacity:1;transform:none}
+.voices{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;list-style:none;margin:0;padding:0}
+.voices li{background:#fff;border:1.5px solid var(--ink);border-radius:var(--r-md);padding:18px 18px 16px;box-shadow:4px 4px 0 var(--ink)}
+.voices .asked{font:600 16px/1.35 var(--display);margin:0 0 10px}
+.voices .asked::before{content:"Tester: ";color:var(--muted);font-weight:500}
+.voices .shipped{margin:0;color:var(--ink-2);font-size:15px;padding-top:10px;border-top:1px solid var(--rule-soft)}
+.voices .shipped b{color:var(--money)}
+@media (max-width:900px){.voices{grid-template-columns:1fr}}
 /* services */
 .services{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:start}
 .svc-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
@@ -417,6 +442,8 @@ footer a{color:var(--ink)}
             </div>
             <button class="go" id="goBtn" type="submit" aria-busy="false"><span class="spin" aria-hidden="true"></span><span class="label">Find the leaks</span></button>
           </div>
+          <div class="adfield"><label class="field" for="adText">Your ad headline or keyword <small>optional, checks message match</small></label>
+            <input id="adText" name="adText" type="text" maxlength="120" autocomplete="off" placeholder="e.g. Same-day plumber in Austin"></div>
           <label class="switch"><input type="checkbox" id="compareToggle" aria-controls="secondWrap"><span class="track" aria-hidden="true"></span>Compare with a competitor</label>
           <div class="second" id="secondWrap">
             <div><div class="inner">
@@ -533,6 +560,15 @@ footer a{color:var(--ink)}
           <li data-p="7"><div><b>Price and phone, when they matter</b><span>A starting price for stores and software, a click-to-call number for local businesses.</span></div></li>
           <li data-p="8"><div><b>Your page against a rival's</b><span>Turn on compare to see which page converts better and what the weaker one should copy.</span></div></li>
         </ol>
+        <div class="checks-extra rv">
+          <h3>Plus the ad-click checks most audits skip</h3>
+          <ul>
+            <li><b>Lost click IDs:</b> opens your page the way an ad click does, with a gclid and UTM tags, and tells you if a redirect throws them away.</li>
+            <li><b>Ad-to-page match:</b> paste your ad headline or keyword and see which of its words your first screen is missing.</li>
+            <li><b>Pixels:</b> Google Ads, Meta, TikTok, LinkedIn, Microsoft Ads, VK, X, Pinterest, Snap and Reddit, plus Consent Mode v2 and enhanced conversions.</li>
+            <li><b>Where leads go:</b> HubSpot, amoCRM, Bitrix24, Pipedrive, Salesforce, Zoho and form or chat tools, and whether calls and WhatsApp clicks are counted.</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -602,12 +638,24 @@ footer a{color:var(--ink)}
           <div class="who"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff"/><circle cx="28" cy="27" r="14" fill="none" stroke="#0F1B2D" stroke-width="5"/><path d="M38 37l12 12" stroke="#0F1B2D" stroke-width="6" stroke-linecap="round"/><path d="M28 17c0 0-8 9-8 14a8 8 0 0 0 16 0c0-5-8-14-8-14z" fill="#22B46B"/></svg><span>Muhamed-Kanapiya<br>Google Ads, analytics and landing pages</span></div>
           <h3 id="contact-h">Tell me about your page</h3>
           <p>Send the link and what you advertise. I'll reply with what I'd fix first and what a full audit or setup would cost.</p>
-          <a class="cbtn tg" href="https://t.me/muhamed_kanapiya" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>Message me on Telegram</a>
+          <a class="cbtn tg" href="https://t.me/muhamed_kanapiya?text=Hi%21%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit%20of%20my%20page%3A%20" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>Message me on Telegram</a>
           <a class="cbtn wa" href="https://wa.me/77073406888?text=Hi%2C%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg>Message me on WhatsApp</a>
           <a class="cbtn mail" href="mailto:muhamedkanapiya@gmail.com?subject=LeakFinder%3A%20audit%20request"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/></svg>Email me</a>
           <small>Usually replies within a day. English or Russian.</small>
         </aside>
       </div>
+    </section>
+
+    <section class="block" id="testers" aria-labelledby="testers-h">
+      <div class="block-head rv"><h2 id="testers-h">Built with the people who tried it</h2><p>Other builders in the hackathon tested LeakFinder and told us what was wrong. Here's what they asked for and what changed.</p></div>
+      <ul class="voices stagger">
+        <li><p class="asked">I got two leaks, not three.</p><p class="shipped"><b>Shipped:</b> every report has exactly three findings, most costly first.</p></li>
+        <li><p class="asked">Compare didn't really compare.</p><p class="shipped"><b>Shipped:</b> a side-by-side table with a winner and what to copy.</p></li>
+        <li><p class="asked">It told my free tool to show a price.</p><p class="shipped"><b>Shipped:</b> fixes fit the page type, and you can correct the type.</p></li>
+        <li><p class="asked">Which form is too long?</p><p class="shipped"><b>Shipped:</b> fixes name the exact fields, buttons and headline.</p></li>
+        <li><p class="asked">I can't log in to try the agent.</p><p class="shipped"><b>Shipped:</b> this page, no sign-up, same audit as the agent.</p></li>
+        <li><p class="asked">It said no tracking, but my tags load after consent.</p><p class="shipped"><b>Shipped:</b> "can't be confirmed from outside" instead of a false alarm.</p></li>
+      </ul>
     </section>
 
     <section class="block" id="changes" aria-labelledby="changes-h">
@@ -616,6 +664,16 @@ footer a{color:var(--ink)}
         <p>LeakFinder ships a new version after each round of tester feedback. Here is what changed and why.</p>
       </div>
       <ol class="changes stagger">
+        <li><div><span class="ver">v5</span><span class="date">19 Dec 2026</span></div><div>
+          <b>Ad-click checks: lost gclid, ad match, more pixels and CRMs</b>
+          <ul>
+            <li>Opens your page like an ad click, with a gclid and UTM tags, and flags redirects that drop them.</li>
+            <li>Optional ad headline or keyword: shows which of its words the first screen is missing.</li>
+            <li>Detects Microsoft Ads, VK, X, Pinterest, Snap and Reddit pixels, Clarity and Hotjar, Consent Mode v2, enhanced conversions and server-side tagging.</li>
+            <li>Shows where leads go (HubSpot, amoCRM, Bitrix24, Pipedrive, Salesforce, Zoho, form and chat tools) and whether call and WhatsApp clicks are counted.</li>
+          </ul>
+          <p class="why">Ad budgets also leak after the page: in redirects, untracked calls and leads that never reach a CRM.</p>
+        </div></li>
         <li><div><span class="ver">v4</span><span class="date">19 Dec 2026</span></div><div>
           <b>Fixes written by an open AI model, and protection from abuse</b>
           <ul>
@@ -662,7 +720,7 @@ footer a{color:var(--ink)}
         <details><summary>Do you keep the pages I check?</summary><p>No. The page is loaded once to build the report and isn't stored, and the addresses you check aren't logged.</p></details>
         <details><summary>How is the score calculated?</summary><p>Each leak has a weight based on how much it usually hurts conversion, from a missing button on the first screen to a long meta description. The score is 100 minus those weights.</p></details>
         <details><summary>What does "quick win" mean?</summary><p>A smaller improvement, shown when a page has fewer than three serious leaks, so every report gives you three things to do.</p></details>
-        <details><summary>Who built it?</summary><p>Muhamed-Kanapiya, a marketer who runs Google Ads for small businesses, for the Merry Shipmas hackathon. The code is open on GitHub. Questions or a paid audit: <a href="https://t.me/muhamed_kanapiya" target="_blank" rel="noopener">Telegram</a> or <a href="https://wa.me/77073406888?text=Hi%2C%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit." target="_blank" rel="noopener">WhatsApp</a>.</p></details>
+        <details><summary>Who built it?</summary><p>Muhamed-Kanapiya, a marketer who runs Google Ads for small businesses, for the Merry Shipmas hackathon. The code is open on GitHub. Questions or a paid audit: <a href="https://t.me/muhamed_kanapiya?text=Hi%21%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit%20of%20my%20page%3A%20" target="_blank" rel="noopener">Telegram</a> or <a href="https://wa.me/77073406888?text=Hi%2C%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit." target="_blank" rel="noopener">WhatsApp</a>.</p></details>
       </div>
     </section>
 
@@ -671,19 +729,19 @@ footer a{color:var(--ink)}
         <h2>Check the page before you buy more clicks.</h2>
         <p>Ten seconds now can save a week of ad spend sent to a page that doesn't convert.</p>
       </div>
-      <div style="display:flex;flex-direction:column;gap:10px"><a class="btn" href="#url1" id="backToForm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5" stroke-linecap="round"/></svg>Check my page</a><a class="btn" style="background:transparent;color:#fff;border-color:#4A5D78" href="https://t.me/muhamed_kanapiya" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>Ask me on Telegram</a><a class="btn" style="background:#25D366;color:#0B2E17;border-color:#25D366" href="https://wa.me/77073406888?text=Hi%2C%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit." target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg>Write on WhatsApp</a></div>
+      <div style="display:flex;flex-direction:column;gap:10px"><a class="btn" href="#url1" id="backToForm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5" stroke-linecap="round"/></svg>Check my page</a><a class="btn" style="background:transparent;color:#fff;border-color:#4A5D78" href="https://t.me/muhamed_kanapiya?text=Hi%21%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit%20of%20my%20page%3A%20" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>Ask me on Telegram</a><a class="btn" style="background:#25D366;color:#0B2E17;border-color:#25D366" href="https://wa.me/77073406888?text=Hi%2C%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit." target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg>Write on WhatsApp</a></div>
     </div>
   </div>
 </main>
 
 <div class="fabs">
 <a class="fab wa" href="https://wa.me/77073406888?text=Hi%2C%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit." target="_blank" rel="noopener" aria-label="Message me on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg><span>WhatsApp</span></a>
-<a class="fab" href="https://t.me/muhamed_kanapiya" target="_blank" rel="noopener" aria-label="Message me on Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg><span>Questions? Telegram</span></a>
+<a class="fab" href="https://t.me/muhamed_kanapiya?text=Hi%21%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit%20of%20my%20page%3A%20" target="_blank" rel="noopener" aria-label="Message me on Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg><span>Questions? Telegram</span></a>
 </div>
 
 <footer>
   <div class="wrap">
-    <span>LeakFinder, built for the Merry Shipmas hackathon 2026.</span><span class="foot-links"><a href="https://t.me/muhamed_kanapiya" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>Telegram</a><a href="https://wa.me/77073406888?text=Hi%2C%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg>WhatsApp</a><a href="mailto:muhamedkanapiya@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/></svg>muhamedkanapiya@gmail.com</a></span>
+    <span>LeakFinder, built for the Merry Shipmas hackathon 2026.</span><span class="foot-links"><a href="https://t.me/muhamed_kanapiya?text=Hi%21%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit%20of%20my%20page%3A%20" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13.1 1.4 11.6c-1-.3-1-1 .2-1.5L20.5 2.9c.9-.3 1.6.2 1.4 1.4z"/></svg>Telegram</a><a href="https://wa.me/77073406888?text=Hi%2C%20I%20found%20you%20on%20LeakFinder.%20I%27d%20like%20an%20audit." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3z"/></svg>WhatsApp</a><a href="mailto:muhamedkanapiya@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/></svg>muhamedkanapiya@gmail.com</a></span>
     <span>Runs on Fetch.ai agents and Nebius Token Factory open models. <a href="https://github.com/muhamed-kanapiya/leakfinder">Source on GitHub</a></span>
   </div>
 </footer>
@@ -765,7 +823,10 @@ footer a{color:var(--ink)}
     if (!valid(a)) return fail(url1, "That doesn't look like a web address. Try something like yoursite.com/offer.");
     if (toggle.checked && !valid(b)) return fail(url2, "Enter the competitor's page address, or turn off compare.");
     if (b && a.replace(/\/$/,"") === b.replace(/\/$/,"")) return fail(url2, "Enter two different pages to compare.");
-    run(b ? {text:"Compare " + a + " vs " + b} : {text:"Audit " + a});
+    var adv = ($("adText").value || "").trim();
+    var pl = b ? {text:"Compare " + a + " vs " + b} : {text:"Audit " + a};
+    if (adv && !b) pl.ad = adv;
+    run(pl);
   });
 
   function showLoading(isCompare){
@@ -816,6 +877,13 @@ footer a{color:var(--ink)}
     var arcs = out.querySelectorAll(".arc");
     function apply(){ arcs.forEach(function(a){ a.style.strokeDashoffset = a.getAttribute("data-off"); }); }
     if (reduce) { apply(); return; }
+    out.classList.add("anim-on");
+    out.querySelectorAll(".gauge .num").forEach(function(n){
+      var end = parseInt(n.textContent, 10) || 0, t0 = null;
+      function tick(ts){ if (!t0) t0 = ts; var k = Math.min(1, (ts - t0) / 1100); n.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); }
+      n.textContent = "0"; requestAnimationFrame(tick);
+    });
+    out.querySelectorAll("ol.leaks li").forEach(function(li, i){ setTimeout(function(){ li.classList.add("in"); }, 350 + i * 220); });
     out.getBoundingClientRect();
     requestAnimationFrame(function(){ requestAnimationFrame(apply); });
   }
@@ -851,7 +919,7 @@ footer a{color:var(--ink)}
     if (!t) return "";
     var tools = t.tools || {}, names = Object.keys(tools).map(function(k){ return tools[k].label; });
     function has(keys){ return keys.filter(function(k){ return tools[k]; }).map(function(k){ return tools[k].label; }); }
-    var an = has(["ga4","gtm","yandex"]), ad = has(["google_ads","meta_pixel","tiktok","linkedin"]);
+    var an = has(["ga4","gtm","yandex","clarity","hotjar"]), ad = has(["google_ads","meta_pixel","tiktok","linkedin","microsoft_ads","vk","x_pixel","pinterest","snap","reddit"]);
     var unsure = !!t.uncertain, gtm = !!tools.gtm;
     function row(label, list, missingText){
       var cls = list.length ? "ok" : (unsure || gtm ? "unk" : "no");
@@ -862,7 +930,29 @@ footer a{color:var(--ink)}
     var convRow = "<dt>Conversion events</dt><dd><span class=\"st "+(conv.length?"ok":(gtm||unsure?"unk":"no"))+"\"></span>"+esc(conv.length ? conv.join(", ") : (gtm||unsure ? "Can't be confirmed from outside" : "None found"))+"</dd>";
     var note = unsure ? (t.consent_manager ? "Tags may load after the cookie banner is accepted. Check with Google Tag Assistant or Meta Pixel Helper." : "Tags may load from the site's app scripts. Check with Google Tag Assistant or Meta Pixel Helper.")
       : (gtm ? "Tags inside Google Tag Manager are invisible from outside. Use GTM Preview to check a Lead or Purchase event fires." : "");
-    return '<div class="tracking"><h3>Tracking on this page</h3><dl>'+row("Analytics", an, "None found")+row("Ad pixels", ad, "None found")+convRow+'</dl>'+(note?'<p class="note">'+note+'</p>':'')+'</div>';
+    var extra = [];
+    if (t.consent_mode) extra.push("Consent Mode " + t.consent_mode);
+    if (t.enhanced_conversions) extra.push("Enhanced conversions");
+    if (t.server_side) extra.push("Server-side tagging");
+    var extraRow = extra.length ? "<dt>Advanced</dt><dd><span class=\"st ok\"></span>"+esc(extra.join(", "))+"</dd>" : "";
+    var leadsTo = (t.crm||[]).concat(t.chat||[]);
+    var crmRow = "<dt>Leads go to</dt><dd><span class=\"st "+(leadsTo.length?"ok":"unk")+"\"></span>"+esc(leadsTo.length ? leadsTo.join(", ") : "No CRM or chat widget in the page code")+"</dd>";
+    return '<div class="tracking"><h3>Tracking on this page</h3><dl>'+row("Analytics", an, "None found")+row("Ad pixels", ad, "None found")+convRow+extraRow+crmRow+'</dl>'+(note?'<p class="note">'+note+'</p>':'')+'</div>';
+  }
+
+  function adClickHtml(c){
+    if (!c) return "";
+    var rows = "";
+    var lost = c.redirected_to && c.click_ids_kept === false;
+    rows += "<dt>gclid &amp; UTM tags</dt><dd><span class=\"st "+(lost?"no":"ok")+"\"></span>"+esc(lost ? "Lost in the redirect to " + c.redirected_to : (c.redirected_to ? "Kept through the redirect to " + c.redirected_to : "Arrive intact"))+"</dd>";
+    var cl = c.contact_links || {}, names = {phone:"Phone",whatsapp:"WhatsApp",telegram:"Telegram",email:"Email"};
+    var keys = Object.keys(cl);
+    rows += "<dt>Contact links</dt><dd><span class=\"st "+(keys.length?"ok":"unk")+"\"></span>"+esc(keys.length ? keys.map(function(k){ return names[k]+" ("+cl[k]+")"; }).join(", ") : "None found")+"</dd>";
+    if (c.ad_match) {
+      var pct = Math.round(c.ad_match.ratio*100), good = pct >= 50;
+      rows += "<dt>Ad match</dt><dd><span class=\"st "+(good?"ok":"no")+"\"></span>"+esc(pct+"% of your ad's words are on the first screen"+(c.ad_match.missing.length ? ". Missing: " + c.ad_match.missing.join(", ") : ""))+"</dd>";
+    }
+    return '<div class="adclick"><h3>Ad click test</h3><dl>'+rows+'</dl></div>';
   }
 
   var EXAMPLE = {status:"completed", model:"example", latency_ms:5400, audits:[{url:"https://acme-plumbing.example/emergency", page_type:"local_service", score:31,
@@ -887,7 +977,7 @@ footer a{color:var(--ink)}
     var a = audits[0];
     out.innerHTML = '<article class="report"><div class="report-head"><div><h2>Where this page loses ad money'+(isExample?'<span class="example-note">Example</span>':'')+'</h2><p class="url">'+esc(a.url)+'</p></div><button class="copy" type="button" id="copyBtn">Copy report</button></div>'+
       '<div class="single"><div class="gauge">'+gauge(a.score)+'<span class="grade" style="color:'+tone(a.score)+'">'+grade(a.score)+'</span><span class="chip">'+(TYPE[a.page_type]||"Landing page")+'</span></div>'+
-      '<div>'+(a.verdict ? '<p class="verdict">'+esc(a.verdict)+'</p>' : '')+leaksHtml(a.leaks)+trackingHtml(a.tracking)+
+      '<div>'+(a.verdict ? '<p class="verdict">'+esc(a.verdict)+'</p>' : '')+leaksHtml(a.leaks)+adClickHtml(a.checks)+trackingHtml(a.tracking)+
       '<div class="actions"><button class="btn solid" type="button" id="cmpBtn">Compare with a competitor</button><a class="btn" href="'+ASI+'" target="_blank" rel="noopener">Ask the agent in ASI:One</a></div>'+hireHtml()+meta(d)+'</div></div></article>';
     $("cmpBtn").addEventListener("click", function(){
       setCompare(true); url1.value = a.url; url2.value = "";

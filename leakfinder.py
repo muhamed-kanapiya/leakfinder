@@ -60,12 +60,63 @@ def _buttons_fix(p: dict) -> str:
             "Pick one primary action per screen and make the rest plain links.")
 
 
+STOP = set("the and for with you your our from that this are was get now best free top new how what why buy online near".split()
+           + "для как что это все вас наш ваш или при без под над".split())
+
+
+def _words(text: str) -> list[str]:
+    return [w for w in re.findall(r"[a-zA-Zа-яА-ЯёЁәғқңөұүһіӘҒҚҢӨҰҮҺІ0-9]{3,}", (text or "").lower()) if w not in STOP]
+
+
+def ad_match(page: dict) -> dict | None:
+    """How much of the ad's wording the first screen repeats (message match)."""
+    ad = (page.get("ad") or "").strip()
+    words = list(dict.fromkeys(_words(ad)))
+    if not words:
+        return None
+    target = " ".join([page.get("h1", ""), page.get("title", ""), page.get("above_fold_text", "")[:400]]).lower()
+    hit = [w for w in words if w[:5] in target]
+    missing = [w for w in words if w not in hit]
+    return {"ad": ad[:120], "ratio": round(len(hit) / len(words), 2), "missing": missing[:5]}
+
+
+def _ad_fix(p: dict) -> str:
+    m = ad_match(p)
+    miss = ", ".join(f"'{w}'" for w in m["missing"][:4])
+    head = p.get("h1") or p.get("title") or "your page"
+    return (f"Your ad says '{m['ad'][:60]}', but the first screen says '{head[:60]}'. "
+            f"Missing: {miss}. Repeat these words in the headline so the click feels like the right place; it also lifts Quality Score.")
+
+
+def _contacts(p: dict) -> str:
+    names = {"phone": "phone", "whatsapp": "WhatsApp", "telegram": "Telegram", "email": "email"}
+    return ", ".join(names[k] for k in (p.get("contact_links") or {}))
+
+
 def _tr(p: dict) -> dict:
     return p.get("tracking") or {"tools": {}, "conversions": [], "has_analytics": True, "has_ad_tag": True, "gtm": False, "uncertain": True}
 
 
 # (check(page) -> bool, weight, problem, fix(page) -> str)
 RULES = [
+    (lambda p: (ad_match(p) or {}).get("ratio", 1) < 0.5, 14, "Headline doesn't match your ad", _ad_fix),
+    (lambda p: bool(p.get("redirected_to")) and not p.get("click_ids_kept", True), 14,
+     "Redirect drops the gclid and UTM tags",
+     lambda p: (f"An ad click lands, gets redirected to {p['redirected_to'][:60]} and loses ?gclid= and utm_ tags, "
+                "so Google Ads and analytics can't credit the sale. Keep the query string in the redirect, or point ads at the final URL.")),
+    (lambda p: bool(p.get("contact_links")) and _tr(p)["has_analytics"] and not _tr(p)["conversions"] and not _tr(p)["gtm"], 6,
+     "Calls and messenger clicks aren't counted",
+     lambda p: (f"The page has {_contacts(p)} links but no conversion events. Track clicks on them as leads in "
+                "GA4 or Metrica and import them into your ad account, or ads optimize blind.")),
+    (lambda p: _tr(p).get("consent_manager") and ("google_ads" in _tr(p)["tools"] or "ga4" in _tr(p)["tools"])
+     and _tr(p).get("consent_mode") != "v2" and not _tr(p)["gtm"], 4,
+     "Consent Mode v2 not set",
+     lambda p: ("There's a cookie banner, but Google Consent Mode v2 isn't configured, so conversions from EU visitors go missing. "
+                "Set consent defaults with ad_user_data and ad_personalization.")),
+    (lambda p: p.get("form_fields", 0) > 0 and not _tr(p).get("crm") and not _tr(p).get("chat"), 2,
+     "Can't see where form leads go",
+     lambda p: ("No CRM or form tool shows in the page code (HubSpot, amoCRM, Bitrix24, Pipedrive...). "
+                "Make sure every lead lands in a CRM with its UTM source, not just an inbox.")),
     (lambda p: not p["ctas_above_fold"], 25, "No clear call-to-action on the first screen",
      lambda p: f"Put one obvious button in the first screen, e.g. {CTA_EXAMPLE[p['page_type']]}."),
     (lambda p: not p["h1"], 20, "No main headline (H1)",
@@ -139,6 +190,8 @@ SYSTEM_PROMPT = (
     "Name the exact element (quote button labels, form field names, the headline text). Include tracking gaps "
     "(analytics, ad pixels, conversion events) when the snapshot shows them. If tracking.uncertain or tracking.gtm is true, pixels and events may load "
     "after consent or from app bundles: never say tracking is missing, say it can't be confirmed from outside. "
+    "If page.ad is set, it is the user's ad headline or keyword: check message match with the H1 and first screen. "
+    "If click_ids_kept is false, a redirect drops gclid/UTM tags: that is a top leak. "
     "Be specific to this page. No generic advice. No trailing period in problem."
 )
 
@@ -273,7 +326,10 @@ def _fetch_all(urls: list[str]) -> list:
         return out
 
 
-def run_audit(user_text: str) -> dict:
+AD_RE = re.compile(r"\b(?:ad|ad text|ad headline|keyword)\s*[:=]\s*[\"“']?([^\"”'\n]{3,120})", re.I)
+
+
+def run_audit(user_text: str, ad: str | None = None) -> dict:
     """Returns {title, summary, actions, model, latency_ms, status, audits}."""
     started = time.perf_counter()
     urls = extract_urls(user_text, limit=2)
@@ -290,29 +346,41 @@ def run_audit(user_text: str) -> dict:
             "audits": [],
         }
 
-    override = _type_override(re.sub(r"https?://\S+", " ", user_text))
-    key = "|".join(u.lower().rstrip("/") for u in urls) + "|" + (override or "")
+    if not ad:
+        m = AD_RE.search(user_text)
+        ad = m.group(1).strip() if m else None
+    ad = (ad or "").strip()[:120] or None
+    rest = AD_RE.sub(" ", re.sub(r"https?://\S+", " ", user_text))
+    override = _type_override(rest)
+    key = "|".join(u.lower().rstrip("/") for u in urls) + "|" + (override or "") + "|" + (ad or "").lower()
     cached = cache_get(key)
     if cached:
         return {**cached, "cached": True, "latency_ms": int((time.perf_counter() - started) * 1000)}
-    result = _run_uncached(urls, override, started)
+    result = _run_uncached(urls, override, started, ad)
     if result.get("status") == "completed":
         cache_put(key, result)
     return result
 
 
-def _run_uncached(urls: list[str], override: str | None, started: float) -> dict:
+def _run_uncached(urls: list[str], override: str | None, started: float, ad: str | None = None) -> dict:
     pages = _fetch_all(urls)
     for url, page in zip(urls, pages):
         if isinstance(page, Exception):
             return _fail(url, page, started)
         if override:
             page["page_type"] = override
+        if ad:
+            page["ad"] = ad
 
     use_llm = _llm_ready()
     if len(pages) == 1:
         return _single_reply(pages[0], _audit_one(pages[0], use_llm), started)
     return _compare_reply(pages, use_llm, started)
+
+
+def _checks(page: dict) -> dict:
+    return {"redirected_to": page.get("redirected_to"), "click_ids_kept": page.get("click_ids_kept"),
+            "contact_links": page.get("contact_links") or {}, "ad_match": ad_match(page)}
 
 
 def _single_reply(page: dict, result: dict, started: float) -> dict:
@@ -326,6 +394,13 @@ def _single_reply(page: dict, result: dict, started: float) -> dict:
         lines.append(f"{i}. **{leak['problem']}**{tag}: {leak.get('fix', '')}")
     if page.get("tracking"):
         lines += ["", tracking_line(page["tracking"])]
+    if page.get("redirected_to"):
+        lines.append("Ad click test: redirects to " + page["redirected_to"] + ", "
+                     + ("gclid and UTM tags kept." if page.get("click_ids_kept") else "gclid and UTM tags LOST."))
+    else:
+        lines.append("Ad click test: gclid and UTM tags arrive intact.")
+    if not page.get("ad"):
+        lines.append('Tip: add your ad text to check message match, e.g. `Audit site.com ad: "Same-day plumber in Austin"`')
     return {
         "title": "LeakFinder: where this page loses ad money",
         "summary": "\n".join(lines),
@@ -333,7 +408,8 @@ def _single_reply(page: dict, result: dict, started: float) -> dict:
         "model": result["model"],
         "latency_ms": int((time.perf_counter() - started) * 1000),
         "status": "completed_rules_fallback" if result.get("fallback") else "completed",
-        "audits": [{"url": page["url"], "page_type": page["page_type"], "tracking": page.get("tracking"), **result}],
+        "audits": [{"url": page["url"], "page_type": page["page_type"], "tracking": page.get("tracking"),
+                    "checks": _checks(page), **result}],
     }
 
 

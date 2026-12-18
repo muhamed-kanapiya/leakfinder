@@ -85,6 +85,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             data = json.loads(self.rfile.read(length))
             text = str(data.get("text", ""))[:500]
+            ad = str(data.get("ad", "") or "")[:120] or None
             if data.get("website"):  # honeypot: real visitors never fill this hidden field
                 self._send(200, {"status": "need_url", "title": "LeakFinder", "summary": "", "audits": []})
                 return
@@ -92,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": "Invalid JSON"})
             return
         try:
-            self._send(200, run_audit(text))
+            self._send(200, run_audit(text, ad=ad))
         except Exception as exc:
             self._send(500, {"error": f"Audit failed ({type(exc).__name__})"})
 

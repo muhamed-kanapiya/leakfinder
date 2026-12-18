@@ -25,6 +25,53 @@ TOOLS = [
      [r"analytics\.tiktok\.com", r"\bttq\.load\("], None),
     ("linkedin", "LinkedIn Insight",
      [r"snap\.licdn\.com", r"_linkedin_partner_id"], None),
+    ("microsoft_ads", "Microsoft Ads UET",
+     [r"bat\.bing\.com/bat\.js", r"\buetq\b"], None),
+    ("vk", "VK Ads pixel",
+     [r"top-fwz1\.mail\.ru", r"vk\.com/rtrg", r"VK\.Retargeting", r"\b_tmr\b"], None),
+    ("x_pixel", "X (Twitter) pixel",
+     [r"static\.ads-twitter\.com/uwt\.js", r"\btwq\(\s*['\"]config"], None),
+    ("pinterest", "Pinterest Tag",
+     [r"s\.pinimg\.com/ct/core\.js", r"\bpintrk\("], None),
+    ("snap", "Snap Pixel",
+     [r"sc-static\.net/scevent", r"\bsnaptr\("], None),
+    ("reddit", "Reddit Pixel",
+     [r"redditstatic\.com/ads/pixel\.js", r"\brdt\(\s*['\"]init"], None),
+    ("clarity", "Microsoft Clarity",
+     [r"clarity\.ms/tag", r"\bclarity\(\s*['\"]"], None),
+    ("hotjar", "Hotjar",
+     [r"static\.hotjar\.com", r"\bhjid\b"], None),
+]
+
+AD_TAGS = ("google_ads", "meta_pixel", "tiktok", "linkedin", "microsoft_ads", "vk", "x_pixel", "pinterest", "snap", "reddit")
+ANALYTICS = ("ga4", "gtm", "yandex", "clarity", "hotjar")
+
+# Where leads go: CRMs, form builders and chat widgets seen in the page code.
+CRMS = [
+    ("HubSpot", r"js\.hs-scripts\.com|js\.hsforms\.net|hbspt\.forms|js\.hs-analytics\.net"),
+    ("amoCRM / Kommo", r"amocrm\.(ru|com)|kommo\.com|amoforms|gso\.amocrm"),
+    ("Bitrix24", r"bitrix24\.(ru|com|kz|by|ua|eu|de)|b24-form|cdn-ru\.bitrix24|crm-form"),
+    ("Pipedrive", r"webforms\.pipedrive\.com|leadbooster-chat\.pipedrive"),
+    ("Salesforce", r"webto\.salesforce\.com|pardot\.com|force\.com/servlet"),
+    ("Zoho", r"zohopublic\.|salesiq\.zoho|crm\.zoho"),
+    ("RetailCRM", r"retailcrm\.(ru|pro)"),
+    ("Mailchimp", r"list-manage\.com|chimpstatic\.com"),
+    ("Calendly", r"assets\.calendly\.com|calendly\.com/"),
+    ("Typeform", r"embed\.typeform\.com|form\.typeform\.com"),
+    ("Marquiz", r"marquiz\.(ru|io)"),
+    ("Tilda forms", r"tilda\.ws/js/tilda-forms|t-form__"),
+    ("Jotform", r"jotform\.com|jotfor\.ms"),
+    ("Google Forms", r"docs\.google\.com/forms"),
+]
+CHATS = [
+    ("Intercom", r"widget\.intercom\.io|intercomcdn"),
+    ("JivoChat", r"code\.jivosite\.com|jivo\.(ru|chat)|code\.jivo\.ru"),
+    ("Tawk.to", r"embed\.tawk\.to"),
+    ("Crisp", r"client\.crisp\.chat"),
+    ("Drift", r"js\.driftt\.com"),
+    ("LiveChat", r"cdn\.livechatinc\.com"),
+    ("Tidio", r"code\.tidio\.co"),
+    ("Wazzup", r"wazzup24"),
 ]
 
 CONVERSIONS = [
@@ -50,8 +97,14 @@ def detect(html: str) -> dict:
                     ids.append(m.group(1) if m.groups() else m.group(0))
             found[key] = {"label": label, "ids": list(dict.fromkeys(ids))[:3]}
     conversions = [name for name, pattern in CONVERSIONS if re.search(pattern, html, re.I)]
-    has_analytics = any(k in found for k in ("ga4", "gtm", "yandex"))
-    has_ad_tag = any(k in found for k in ("google_ads", "meta_pixel", "tiktok", "linkedin"))
+    has_analytics = any(k in found for k in ANALYTICS)
+    has_ad_tag = any(k in found for k in AD_TAGS)
+    crm = [name for name, pattern in CRMS if re.search(pattern, html, re.I)]
+    chat = [name for name, pattern in CHATS if re.search(pattern, html, re.I)]
+    consent_default = bool(re.search(r"['\"]consent['\"]\s*,\s*['\"]default['\"]", html))
+    consent_v2 = consent_default and bool(re.search(r"ad_user_data|ad_personalization", html))
+    enhanced = bool(re.search(r"allow_enhanced_conversions|['\"]user_data['\"]\s*[:,]|enhanced_conversions", html, re.I))
+    server_gtm = bool(re.search(r"https?://(?!www\.googletagmanager\.com)[a-z0-9.-]+/(gtm\.js|gtag/js)\?id=", html, re.I))
     consent = bool(re.search(CONSENT, html, re.I))
     bundled = bool(re.search(BUNDLED, html, re.I))
     return {
@@ -63,6 +116,11 @@ def detect(html: str) -> dict:
         "has_analytics": has_analytics,
         "has_ad_tag": has_ad_tag,
         "gtm": "gtm" in found,
+        "crm": crm,
+        "chat": chat,
+        "consent_mode": "v2" if consent_v2 else ("v1" if consent_default else None),
+        "enhanced_conversions": enhanced,
+        "server_side": server_gtm,
     }
 
 
@@ -81,4 +139,16 @@ def summary_line(t: dict) -> str:
         line += "; conversion events may live inside Tag Manager and can't be seen from outside"
     else:
         line += "; no conversion events found"
-    return line + "."
+    extras = []
+    if t.get("consent_mode"):
+        extras.append(f"Consent Mode {t['consent_mode']}")
+    if t.get("enhanced_conversions"):
+        extras.append("enhanced conversions")
+    if t.get("server_side"):
+        extras.append("server-side tagging")
+    if extras:
+        line += "; " + ", ".join(extras)
+    line += "."
+    if t.get("crm") or t.get("chat"):
+        line += " Leads go to: " + ", ".join((t.get("crm") or []) + (t.get("chat") or [])) + "."
+    return line
