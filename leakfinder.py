@@ -137,7 +137,9 @@ SYSTEM_PROMPT = (
     '{"score": 0-100, "verdict": "<=18 words", "leaks": [{"problem": "<=12 words", "fix": "<=22 words, concrete, '
     'quote or rewrite actual page text when possible"}]} with exactly 3 leaks, most costly first. '
     "Name the exact element (quote button labels, form field names, the headline text). Include tracking gaps "
-    "(analytics, ad pixels, conversion events) when the snapshot shows them. Be specific to this page. No generic advice."
+    "(analytics, ad pixels, conversion events) when the snapshot shows them. If tracking.uncertain is true, tags may load "
+    "after consent or from app bundles: never say tracking is missing, say it can't be confirmed from outside. "
+    "Be specific to this page. No generic advice. No trailing period in problem."
 )
 
 COMPARE_PROMPT = (
@@ -217,7 +219,8 @@ def _audit_one(page: dict, use_llm: bool) -> dict:
             llm = complete_sync(json.dumps({"page": _page_for_llm(page), "rule_findings": rules["leaks"][:5]},
                                            ensure_ascii=False), system_prompt=SYSTEM_PROMPT)
             data = _parse_json(llm["text"]) or {}
-            leaks = [l for l in data.get("leaks", []) if isinstance(l, dict) and l.get("problem")]
+            leaks = [{**l, "problem": str(l["problem"]).strip().rstrip(".:")} for l in data.get("leaks", [])
+                     if isinstance(l, dict) and l.get("problem")]
             note_llm(None if leaks else f"no leaks parsed; {len(llm['text'])} chars, ends: {llm['text'][-120:]!r}")
             if leaks:
                 # top up from rules if the model returned fewer than 3
