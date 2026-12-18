@@ -137,7 +137,7 @@ SYSTEM_PROMPT = (
     '{"score": 0-100, "verdict": "<=18 words", "leaks": [{"problem": "<=12 words", "fix": "<=22 words, concrete, '
     'quote or rewrite actual page text when possible"}]} with exactly 3 leaks, most costly first. '
     "Name the exact element (quote button labels, form field names, the headline text). Include tracking gaps "
-    "(analytics, ad pixels, conversion events) when the snapshot shows them. If tracking.uncertain is true, tags may load "
+    "(analytics, ad pixels, conversion events) when the snapshot shows them. If tracking.uncertain or tracking.gtm is true, pixels and events may load "
     "after consent or from app bundles: never say tracking is missing, say it can't be confirmed from outside. "
     "Be specific to this page. No generic advice. No trailing period in problem."
 )
